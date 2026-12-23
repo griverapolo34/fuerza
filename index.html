@@ -1,0 +1,2273 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FUERZA</title>
+<meta name="theme-color" content="#eceff3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1014" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FUERZA">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}
+/* Concepto: cuaderno de entrenamiento de rack — una columna estrecha, números grandes condensados tipo marcador, color de discos olímpicos solo para estados. */
+:root {
+  --bg: #eceff3;
+  --surface: #ffffff;
+  --surface-2: #e3e7ec;
+  --ink: #11151b;
+  --ink-2: #48525e;
+  --ink-3: #737d89;
+  --line: #d1d7de;
+  --accent: #1d52c4;
+  --accent-soft: #dde6f8;
+  --on-accent: #ffffff;
+  --up: #17783f;
+  --up-soft: #dcefe3;
+  --down: #bb3127;
+  --down-soft: #f6dfdc;
+  --hold: #48525e;
+  --hold-soft: #e3e7ec;
+  --fatigue: #9a5f00;
+  --fatigue-soft: #f5e8d2;
+  --calib: #5f4fa8;
+  --calib-soft: #e7e3f5;
+  --pain: #a8204f;
+  --pain-soft: #f5dde6;
+  --shadow: 0 1px 2px rgba(17, 21, 27, .06), 0 4px 14px rgba(17, 21, 27, .05);
+  --f-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --f-body: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1014; --surface: #161a20; --surface-2: #1f252d; --ink: #e8ecf1; --ink-2: #a7b1bd; --ink-3: #78828e; --line: #2b323b;
+    --accent: #6d97f2; --accent-soft: #1c2840; --on-accent: #0b1020;
+    --up: #46c27d; --up-soft: #143022; --down: #f0776b; --down-soft: #3a1c19; --hold: #a7b1bd; --hold-soft: #252b33;
+    --fatigue: #e7a84a; --fatigue-soft: #33270f; --calib: #a99cec; --calib-soft: #262144; --pain: #ee6f99; --pain-soft: #3a1826;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1014; --surface: #161a20; --surface-2: #1f252d; --ink: #e8ecf1; --ink-2: #a7b1bd; --ink-3: #78828e; --line: #2b323b;
+  --accent: #6d97f2; --accent-soft: #1c2840; --on-accent: #0b1020;
+  --up: #46c27d; --up-soft: #143022; --down: #f0776b; --down-soft: #3a1c19; --hold: #a7b1bd; --hold-soft: #252b33;
+  --fatigue: #e7a84a; --fatigue-soft: #33270f; --calib: #a99cec; --calib-soft: #262144; --pain: #ee6f99; --pain-soft: #3a1826;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--ink); }
+body { font-family: var(--f-body); font-size: 15px; line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num, .tab-num { font-variant-numeric: tabular-nums; }
+
+#app { max-width: 600px; margin: 0 auto; padding-inline: 16px; padding-block: 0 calc(84px + env(safe-area-inset-bottom, 0px)); }
+
+/* cabecera */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 12px 10px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.top h1 { font-family: var(--f-display); font-weight: 700; font-size: 26px; letter-spacing: .01em; margin: 0; line-height: 1.1; text-wrap: balance; flex: 1; min-width: 0; }
+.top .back { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 6px 4px; font-size: 15px; }
+.brand { font-family: var(--f-display); font-weight: 700; letter-spacing: .14em; font-size: 13px; color: var(--ink-3); }
+.sync { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.sync.bad { color: var(--down); font-weight: 600; border: 0; background: none; padding: 0; }
+
+/* barra de pestañas */
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.tabs nav { max-width: 600px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
+.tabs button { border: 0; background: none; padding: 9px 2px 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--ink-3); font-size: 11.5px; font-weight: 600; letter-spacing: .02em; }
+.tabs button svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tabs button[aria-current="page"] { color: var(--accent); }
+
+/* bloques */
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; box-shadow: var(--shadow); min-width: 0; }
+.card h2, .card h3 { margin: 0; }
+h2.sec { font-family: var(--f-display); font-weight: 600; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); margin: 18px 0 2px; }
+.row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.row.wrap { flex-wrap: wrap; }
+.grow { flex: 1; min-width: 0; }
+.muted { color: var(--ink-2); }
+.faint { color: var(--ink-3); font-size: 13px; }
+.small { font-size: 13px; }
+.title { font-family: var(--f-display); font-weight: 600; font-size: 20px; line-height: 1.15; }
+.big { font-family: var(--f-display); font-weight: 700; font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+.hr { height: 1px; background: var(--line); margin: 10px 0; }
+.empty { text-align: center; padding: 28px 12px; color: var(--ink-2); }
+
+/* botones */
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 9px; padding: 10px 14px; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn.danger { color: var(--down); }
+.btn.block { width: 100%; }
+.btn.sm { min-height: 34px; padding: 6px 10px; font-size: 14px; }
+.btn:disabled { opacity: .45; }
+.link { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 4px 0; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* chips de estado */
+.chip { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.c-subir { color: var(--up); background: var(--up-soft); }
+.c-bajar { color: var(--down); background: var(--down-soft); }
+.c-mantener { color: var(--hold); background: var(--hold-soft); }
+.c-fatiga { color: var(--fatigue); background: var(--fatigue-soft); }
+.c-calibracion { color: var(--calib); background: var(--calib-soft); }
+.c-dolor { color: var(--pain); background: var(--pain-soft); }
+.c-descarga { color: var(--accent); background: var(--accent-soft); }
+.c-stall { color: var(--fatigue); background: var(--fatigue-soft); }
+.chip.plain::before { display: none; }
+
+.banner { border-radius: var(--r); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; border: 1px solid transparent; }
+.banner.info { background: var(--accent-soft); }
+.banner.warn { background: var(--fatigue-soft); }
+.banner strong { font-weight: 700; }
+
+/* día */
+.day h3 { font-family: var(--f-display); font-weight: 600; font-size: 22px; }
+.day ul { list-style: none; margin: 10px 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.day li { display: flex; align-items: center; gap: 8px; justify-content: space-between; font-size: 14px; }
+.day li .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ejercicio en sesión */
+.ex { padding: 0; overflow: hidden; }
+.ex-head { padding: 13px 14px 10px; display: flex; flex-direction: column; gap: 6px; }
+.ex-name { font-family: var(--f-display); font-weight: 600; font-size: 21px; line-height: 1.1; }
+.ex-meta { font-size: 13px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.ex-why { font-size: 13.5px; color: var(--ink-2); }
+.sets { border-top: 1px solid var(--line); }
+.set { display: grid; grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1fr) minmax(0, .9fr) 52px; gap: 6px; align-items: center; padding: 7px 10px 7px 8px; border-bottom: 1px solid var(--line); }
+.set.head { padding-block: 6px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); border-bottom: 0; }
+.set .idx { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); font-family: var(--f-display); font-weight: 700; font-size: 16px; padding: 0; }
+.set .idx.cal { background: none; color: var(--ink-3); font-size: 11px; border-style: dashed; }
+.set input, .set select { width: 100%; min-width: 0; height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); text-align: center; font-family: var(--f-display); font-weight: 600; font-size: 21px; font-variant-numeric: tabular-nums; padding: 0 4px; }
+.set select { appearance: none; -webkit-appearance: none; }
+.set select.missing { border-color: var(--down); }
+.set .ok { height: 44px; border-radius: 9px; border: 0; background: var(--accent); color: var(--on-accent); font-size: 22px; font-weight: 700; }
+.set.done { background: var(--surface-2); }
+.set.done .val { font-family: var(--f-display); font-weight: 600; font-size: 21px; text-align: center; font-variant-numeric: tabular-nums; }
+.set.done .val small { font-size: 12px; color: var(--ink-3); font-weight: 500; }
+.set.done .edit { height: 36px; border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 13px; }
+.ex-foot { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+.ex-foot .row { flex-wrap: wrap; }
+.pain { display: flex; gap: 4px; flex-wrap: wrap; }
+.pain button { width: 30px; height: 30px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 13px; padding: 0; font-variant-numeric: tabular-nums; }
+.pain button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.pain button.hi[aria-pressed="true"] { background: var(--pain); border-color: var(--pain); color: #fff; }
+textarea, .field input, .field select { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 9px 10px; min-height: 42px; }
+textarea { resize: vertical; min-height: 42px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.settings-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.settings-row:last-child { border-bottom: 0; }
+.settings-row input { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 8px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* listas */
+.list { display: flex; flex-direction: column; }
+.li { display: flex; align-items: center; gap: 10px; padding: 11px 2px; border-bottom: 1px solid var(--line); background: none; border-left: 0; border-right: 0; border-top: 0; text-align: left; width: 100%; min-width: 0; }
+.li:last-child { border-bottom: 0; }
+.li .n { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* segmentado */
+.seg { display: inline-grid; grid-auto-flow: column; background: var(--surface-2); border-radius: 9px; padding: 3px; gap: 3px; }
+.seg button { border: 0; background: none; border-radius: 7px; padding: 7px 14px; font-weight: 600; font-size: 14px; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+
+/* volumen */
+.vol { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "g v p" "t t t"; gap: 6px 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.vol .g { grid-area: g; } .vol .v { grid-area: v; } .vol .pill { grid-area: p; min-width: 5.2em; } .vol .track { grid-area: t; }
+.vol:last-child { border-bottom: 0; }
+.vol .g { font-weight: 600; min-width: 0; }
+.track { position: relative; height: 14px; background: var(--surface-2); border-radius: 4px; }
+.track .band { position: absolute; top: 0; bottom: 0; background: var(--up-soft); border-left: 1px dashed var(--up); border-right: 1px dashed var(--up); }
+.track .bar { position: absolute; left: 0; top: 3px; bottom: 3px; background: var(--ink-2); border-radius: 0 4px 4px 0; }
+.vol .v { font-family: var(--f-display); font-weight: 700; font-size: 19px; text-align: right; font-variant-numeric: tabular-nums; }
+.pill { font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 2px 6px; text-align: center; }
+.p-low { color: var(--fatigue); background: var(--fatigue-soft); }
+.p-ok { color: var(--up); background: var(--up-soft); }
+.p-high { color: var(--accent); background: var(--accent-soft); }
+.p-none { color: var(--ink-3); }
+
+/* gráficas */
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart text { fill: var(--ink-3); font-size: 11px; font-family: var(--f-body); font-variant-numeric: tabular-nums; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .ln { stroke: var(--accent); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.chart .area { fill: var(--accent-soft); opacity: .7; }
+.chart .pt { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.chart .hit { fill: transparent; cursor: pointer; }
+.chart .pt.on { r: 6; }
+.tip { min-height: 1.4em; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.kmrow { display: grid; grid-template-columns: 5.6em minmax(0, 1fr) 3.4em; gap: 10px; align-items: center; font-size: 13.5px; padding: 5px 0; }
+.kmrow .bar { height: 12px; background: var(--ink-2); border-radius: 0 4px 4px 0; min-width: 2px; }
+.kmrow .bar.peak { background: var(--fatigue); }
+.recs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.rec-tile { background: var(--surface-2); border-radius: 9px; padding: 10px; min-width: 0; }
+.rec-tile .k { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.rec-tile .v { font-family: var(--f-display); font-weight: 700; font-size: 22px; font-variant-numeric: tabular-nums; }
+.tbl-wrap { overflow-x: auto; }
+table.tbl { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.tbl th { text-align: left; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+.tbl td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+
+/* hoja modal */
+.sheet-bg { position: fixed; inset: 0; background: rgba(8, 10, 14, .45); z-index: 30; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: var(--bg); width: 100%; max-width: 600px; max-height: 88vh; overflow: auto; border-radius: 16px 16px 0 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; }
+.sheet h2 { margin: 0; font-family: var(--f-display); font-weight: 700; font-size: 22px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(80px + env(safe-area-inset-bottom, 0px)); z-index: 40; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 14px; max-width: calc(100% - 32px); box-shadow: var(--shadow); }
+.search { width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); padding: 10px 12px; min-height: 44px; }
+.grp { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-top: 8px; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px; }
+.checks label { display: inline-flex; gap: 5px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font-size: 13px; background: var(--surface); }
+@media (prefers-reduced-motion: no-preference) { .toast { animation: rise .18s ease-out; } @keyframes rise { from { transform: translate(-50%, 8px); opacity: 0; } } }
+@media (max-width: 380px) { .set { grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) minmax(0, .9fr) 46px; gap: 4px; } }
+
+/* nube (src/cloud-ui.js) */
+.cloud-bar { display: block; width: 100%; border: 0; background: var(--surface-2); color: var(--ink-2); font-size: 12px; padding: 7px 16px; text-align: center; }
+.cloud-bar.bad { background: var(--down-soft); color: var(--down); font-weight: 600; }
+.cloud-dlg { border: 1px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--ink); width: min(420px, calc(100vw - 32px)); padding: 18px; }
+.cloud-dlg::backdrop { background: rgba(8, 10, 14, .45); }
+.cloud-dlg[open], .cloud-dlg form { display: flex; flex-direction: column; gap: 12px; }
+.cloud-dlg h2 { margin: 0; font-family: var(--f-display); font-weight: 700; font-size: 22px; }
+.cloud-dlg p { margin: 0; overflow-wrap: anywhere; }
+.cloud-dlg label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.cloud-dlg input { font-size: 16px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.cloud-msg { color: var(--down); }
+.cloud-msg:empty { display: none; }
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* FUERZA — motor de progresión (puro, sin DOM). Esquema de datos v1. */
+(function (root) {
+  'use strict';
+
+  var SCHEMA_VERSION = 2;
+
+  var GROUPS = ['Pecho', 'Espalda', 'Deltoides anterior', 'Deltoides lateral', 'Deltoides posterior',
+    'Bíceps', 'Tríceps', 'Antebrazo', 'Cuádriceps', 'Glúteo', 'Isquios', 'Gemelo', 'Aductores', 'Core'];
+  var LOWER = { 'Cuádriceps': 1, 'Glúteo': 1, 'Isquios': 1, 'Gemelo': 1, 'Aductores': 1 };
+
+  var DEFAULT_SETTINGS = {
+    blockStart: '2026-10-05',   // solo v1 (semanas de calendario); se conserva para migrar
+    blockLength: 8,
+    blockOffset: 0,             // v2: semana del bloque = ((semana de entrenamiento − 1 + offset) mód. longitud) + 1
+    manualDeloadWeeks: [],      // v2: números de semana de entrenamiento
+    dropRepsPct: 10,
+    dropRirPct: 5,
+    rirDropPoints: 2,
+    strikesToDrop: 2,
+    stallSessions: 3,
+    painThreshold: 4,
+    calibrationDays: 14,
+    peakKmFactor: 1.15,
+    peakLookbackWeeks: 3,
+    worsenPct: 3,
+    worsenCount: 2,
+    graceE1rmPct: 5,
+    fatigueHours: 48,
+    longRunDefaultTime: '10:00',
+    deloadRirMin: 4,
+    incPct: 5,            // subida normal: % de la carga total
+    incPctHighRir: 10,    // subida grande cuando el RIR real supera al objetivo
+    highRirMargin: 2,     // puntos de RIR por encima del objetivo para la subida grande
+    targets: {
+      'Pecho': [12, 20], 'Espalda': [12, 20], 'Deltoides lateral': [12, 20],
+      'Bíceps': [12, 20], 'Tríceps': [12, 20],
+      'Cuádriceps': [8, 12], 'Glúteo': [8, 12], 'Isquios': [8, 12]
+    }
+  };
+
+  /* ---------- utilidades de fecha (fechas locales YYYY-MM-DD) ---------- */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function parseDate(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function fmtDate(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function addDays(s, n) { var d = parseDate(s); d.setDate(d.getDate() + n); return fmtDate(d); }
+  function daysBetween(a, b) { return Math.round((parseDate(b) - parseDate(a)) / 86400000); }
+  function weekKey(s) { var d = parseDate(s); var dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow); return fmtDate(d); }
+  function localMs(dateStr, timeStr) {
+    var d = parseDate(dateStr); var t = (timeStr || '00:00').split(':');
+    d.setHours(+t[0] || 0, +t[1] || 0, 0, 0); return d.getTime();
+  }
+
+  function settingsOf(s) {
+    var out = {}; var k;
+    for (k in DEFAULT_SETTINGS) out[k] = DEFAULT_SETTINGS[k];
+    if (s) for (k in s) if (s[k] !== undefined && s[k] !== null) out[k] = s[k];
+    return out;
+  }
+
+  function blockWeek(dateStr, st) {
+    var d = daysBetween(st.blockStart, weekKey(dateStr));
+    if (d < 0) return null;
+    return Math.floor(d / 7) % st.blockLength + 1;
+  }
+  /* ---------- semanas de entrenamiento (v2): avanzan al cerrar semana ---------- */
+  function closesOf(weeks) { return ((weeks && weeks.closes) || []).slice().sort(function (a, b) { return a.at - b.at; }); }
+  function trainingWeek(ms, weeks) { return 1 + closesOf(weeks).filter(function (c) { return c.at < ms; }).length; }
+  function currentWeek(weeks) { return 1 + closesOf(weeks).length; }
+  function sessionMs(s) { return s.startedAt || localMs(s.date, '18:00'); }
+  function sessionWeek(s, weeks) { return trainingWeek(sessionMs(s), weeks); }
+  function blockWeekN(n, st) { var L = st.blockLength; return (((n - 1 + (+st.blockOffset || 0)) % L) + L) % L + 1; }
+  function isDeloadN(n, st) {
+    if ((st.manualDeloadWeeks || []).map(Number).indexOf(n) >= 0) return true;
+    return blockWeekN(n, st) === st.blockLength;
+  }
+  function weekRange(n, sessions, weeks) {
+    var c = closesOf(weeks); var from = n > 1 && c[n - 2] ? c[n - 2].at : -Infinity; var to = c[n - 1] ? c[n - 1].at : Infinity;
+    var ds = sessions.filter(function (s) { var m = sessionMs(s); return m > from && m <= to; }).map(function (s) { return s.date; }).sort();
+    return { first: ds[0] || null, last: ds[ds.length - 1] || null, closedAt: c[n - 1] ? c[n - 1].date : null, count: ds.length };
+  }
+
+  function isDeloadWeek(dateStr, st) {
+    var wk = weekKey(dateStr);
+    if ((st.manualDeloadWeeks || []).indexOf(wk) >= 0) return true;
+    return blockWeek(dateStr, st) === st.blockLength;
+  }
+
+  /* ---------- cargas ---------- */
+  function round2(x) { return Math.round(x * 100) / 100; }
+  function bwAt(dateStr, body) {
+    var e = (body && body.entries) || []; var best = null;
+    for (var i = 0; i < e.length; i++) {
+      if (e[i].date <= dateStr && (!best || e[i].date >= best.date)) best = e[i];
+    }
+    if (!best && e.length) { best = e[0]; for (i = 1; i < e.length; i++) if (e[i].date < best.date) best = e[i]; }
+    return best ? +best.kg : 0;
+  }
+  function totalLoad(ex, kg, dateStr, body) { return (+kg || 0) + (ex && ex.bodyweight ? bwAt(dateStr, body) : 0); }
+  function e1rm(total, reps, rir) { return total * (1 + ((+reps || 0) + (+rir || 0)) / 30); }
+
+  function effSets(entry) {
+    return (entry && entry.sets || []).filter(function (s) { return s.eff !== false; });
+  }
+
+  /* ---------- carrera ---------- */
+  function isPeakWeek(wk, runs, st) {
+    var w = (runs && runs.weeks) || {};
+    if (!w[wk] || !(+w[wk].km > 0)) return false;
+    var prev = [];
+    for (var i = 1; i <= st.peakLookbackWeeks; i++) {
+      var k = addDays(wk, -7 * i);
+      if (w[k] && +w[k].km > 0) prev.push(+w[k].km);
+    }
+    if (prev.length < 2) return false;
+    var mean = prev.reduce(function (a, b) { return a + b; }, 0) / prev.length;
+    return +w[wk].km >= st.peakKmFactor * mean;
+  }
+  function longRunMs(lr, st) {
+    if (!lr) return null;
+    var parts = String(lr).split('T');
+    return localMs(parts[0], parts[1] || st.longRunDefaultTime);
+  }
+  function runContext(session, runs, st) {
+    var w = (runs && runs.weeks) || {};
+    var wk = weekKey(session.date);
+    var t = session.startedAt || localMs(session.date, '18:00');
+    var keys = [wk, addDays(wk, -7)];
+    for (var i = 0; i < keys.length; i++) {
+      var r = w[keys[i]];
+      var ms = r && longRunMs(r.longRun, st);
+      if (ms !== null && t >= ms && t - ms <= st.fatigueHours * 3600000) {
+        return { fatigue: true, why: Math.round((t - ms) / 3600000) + ' h tras la tirada larga' };
+      }
+    }
+    if (isPeakWeek(wk, runs, st)) return { fatigue: true, why: 'semana pico de km' };
+    return { fatigue: false };
+  }
+
+  /* ---------- historial ---------- */
+  function slotKey(exerciseId, dayId) { return exerciseId + '@' + dayId; }
+
+  function sortSessions(sessions) {
+    return sessions.slice().sort(function (a, b) {
+      return (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.startedAt || 0) - (b.startedAt || 0));
+    });
+  }
+
+  // Sesiones terminadas con al menos una serie efectiva para esa clave (ejercicio@día)
+  function slotHistory(sessions, key, exclude) {
+    var out = [];
+    sortSessions(sessions).forEach(function (s) {
+      if (s.status !== 'done' || (exclude && s.id === exclude)) return;
+      (s.entries || []).forEach(function (e) {
+        if (slotKey(e.exerciseId, s.dayId) === key && effSets(e).length) out.push({ s: s, e: e });
+      });
+    });
+    return out;
+  }
+
+  function lastDoneOfExercise(sessions, exerciseId, beforeSession) {
+    var best = null;
+    sessions.forEach(function (s) {
+      if (s.status !== 'done' || s.id === beforeSession.id) return;
+      if (!(s.date < beforeSession.date || (s.date === beforeSession.date && (s.startedAt || 0) < (beforeSession.startedAt || 0)))) return;
+      var has = (s.entries || []).some(function (e) { return e.exerciseId === exerciseId && effSets(e).length; });
+      if (has && (!best || s.date > best.date || (s.date === best.date && (s.startedAt || 0) > (best.startedAt || 0)))) best = s;
+    });
+    return best;
+  }
+
+  // Carga de trabajo = la mayor carga de las series efectivas. Las series más ligeras
+  // (aproximación o back-off) no se evalúan para progresar.
+  function workLoad(entry) { return effSets(entry).reduce(function (m, s) { return Math.max(m, +s.kg); }, -Infinity); }
+  function workSets(entry) { var L = workLoad(entry); return effSets(entry).filter(function (s) { return +s.kg === L; }); }
+  function loadOf(h) { return workLoad(h.e); }
+
+  /* ---------- evaluación de una sesión ---------- */
+  function annotate(H, sessions, ex, ctx) {
+    var st = ctx.settings;
+    return H.map(function (h, i) {
+      var prevAny = lastDoneOfExercise(sessions, h.e.exerciseId, h.s);
+      var calib = i === 0 || !prevAny || daysBetween(prevAny.date, h.s.date) > st.calibrationDays;
+      var deload = h.s.deload != null ? !!h.s.deload : isDeloadN(sessionWeek(h.s, ctx.weeks), st);
+      return { s: h.s, e: h.e, calib: calib, deload: deload, load: loadOf(h) };
+    });
+  }
+
+  function strikeInfo(run, idx, ex, ctx) {
+    var st = ctx.settings; var h = run[idx];
+    var set1 = workSets(h.e)[0];
+    // ¿fase de gracia tras una subida?
+    var j = idx; while (j > 0 && run[j - 1].load === h.load) j--;
+    var prev = j > 0 ? run[j - 1] : null;
+    if (prev && prev.load < h.load) {
+      var reachedBefore = false;
+      for (var k = j; k < idx; k++) if (+workSets(run[k].e)[0].reps >= ex.repMin) reachedBefore = true;
+      if (!reachedBefore) {
+        var p1 = workSets(prev.e)[0];
+        var ref = e1rm(totalLoad(ex, p1.kg, prev.s.date, ctx.body), p1.reps, p1.rir);
+        var cur = e1rm(totalLoad(ex, set1.kg, h.s.date, ctx.body), set1.reps, set1.rir);
+        var drop = ref > 0 ? (1 - cur / ref) * 100 : 0;
+        return { grace: true, strike: drop >= st.graceE1rmPct, types: drop >= st.graceE1rmPct ? ['e1rm'] : [], drop: drop };
+      }
+    }
+    var types = [];
+    if (+set1.reps < ex.repMin) types.push('reps');
+    if (+set1.rir <= ex.rir - st.rirDropPoints) types.push('rir');
+    return { grace: false, strike: types.length > 0, types: types };
+  }
+
+  /* Salto al subir: % de la carga (5 % o 10 % si el RIR real supera al objetivo en ≥ margen),
+     redondeado al escalón del material (ex.inc), mínimo un escalón, y recortado si Epley
+     predice quedar por debajo del mínimo del rango. rirs = RIR reales de las series de trabajo. */
+  function jumpFor(ex, load, reps, rirs, date, body, st) {
+    var meanRir = rirs.reduce(function (a, b) { return a + (+b); }, 0) / rirs.length;
+    var high = meanRir - ex.rir >= st.highRirMargin;
+    var pct = high ? st.incPctHighRir : st.incPct;
+    var tot = totalLoad(ex, load, date, body);
+    var steps = Math.max(1, Math.round(tot * pct / 100 / ex.inc));
+    var e1 = e1rm(tot, reps, rirs[0]);
+    function pred(k) { return Math.floor((e1 / totalLoad(ex, k, date, body) - 1) * 30 - ex.rir); }
+    while (steps > 1 && pred(round2(load + steps * ex.inc)) < ex.repMin) steps--;
+    var kg = round2(load + steps * ex.inc);
+    return { kg: kg, pct: pct, high: high, jump: round2(steps * ex.inc), predReps: pred(kg) };
+  }
+
+  function allTop(h, ex) {
+    var sets = workSets(h.e); if (!sets.length) return false;
+    return sets.every(function (s) { return +s.reps >= ex.repMax && +s.rir >= ex.rir; });
+  }
+
+  function score(h) {
+    var sets = effSets(h.e).filter(function (s) { return +s.kg === h.load; });
+    if (!sets.length) return 0;
+    return sets.reduce(function (a, s) { return a + (+s.reps) + (+s.rir); }, 0) / sets.length;
+  }
+
+  function fmtKg(x) { var r = round2(x); return (r % 1 === 0 ? r.toFixed(0) : String(r).replace('.', ',')); }
+  function repsStr(h) { return workSets(h.e).map(function (s) { return s.reps; }).join('/'); }
+
+  function dropKg(load, pct, inc) {
+    var steps = Math.max(1, Math.round(load * pct / 100 / inc));
+    return Math.max(0, round2(load - steps * inc));
+  }
+
+  function evaluateSlot(key, ex, sessions, ctx) {
+    var st = ctx.settings;
+    var H = annotate(slotHistory(sessions, key, ctx.excludeSessionId), sessions, ex, ctx);
+    if (!H.length) return { action: 'calibracion', kg: null, reason: 'Sin historial: sesión de calibración, solo registrar.' };
+    var unit = ex.bodyweight ? ' kg de lastre' : ' kg';
+
+    var nd = H.filter(function (h) { return !h.deload; });
+    var afterDeload = H[H.length - 1].deload;
+    if (!nd.length) return { action: 'calibracion', kg: H[H.length - 1].load, reason: 'Solo hay sesiones de descarga: calibración.' };
+
+    // tramo desde la última calibración
+    var c = nd.length - 1; while (c > 0 && !nd[c].calib) c--;
+    var run = nd.slice(c);
+    var L = run[run.length - 1];
+    var idx = run.length - 1;
+    var pre = afterDeload ? 'Tras la descarga. ' : '';
+    var base = { basedOn: L.s.id, lastLoad: L.load, lastReps: repsStr(L) };
+
+    function out(o) { for (var k in base) if (o[k] === undefined) o[k] = base[k]; o.reason = pre + o.reason; return o; }
+
+    if (L.calib) return out({ action: 'calibracion', kg: L.load, reason: 'Sesión de calibración (' + (run.length === 1 && H.length === 1 ? 'ejercicio nuevo' : 'nuevo aquí o retomado tras más de ' + st.calibrationDays + ' días') + '): sin recomendación. Repite ' + fmtKg(L.load) + unit + '.' });
+
+    var pain = L.e.pain != null && L.e.pain !== '' && +L.e.pain >= st.painThreshold;
+    if (pain) return out({ action: 'dolor', kg: L.load, reason: 'Dolor ' + L.e.pain + '/10: no progresar. Mantén ' + fmtKg(L.load) + unit + ' y valóralo.' });
+
+    var si = strikeInfo(run, idx, ex, ctx);
+    var lower = !!LOWER[ex.group];
+    var rc = lower ? runContext(L.s, ctx.runs, st) : { fatigue: false };
+    if (si.strike && rc.fatigue) return out({ action: 'fatiga', kg: L.load, flags: { fatigue: true }, reason: 'Bajada con fatiga de carrera (' + rc.why + '): no cuenta para bajar. Mantén ' + fmtKg(L.load) + unit + '.' });
+
+    if (allTop(L, ex)) {
+      var ws = workSets(L.e);
+      var j = jumpFor(ex, L.load, +ws[0].reps, ws.map(function (x) { return +x.rir; }), L.s.date, ctx.body, st);
+      return out({ action: 'subir', kg: j.kg, jump: j.jump, reason: 'Todas las series en ' + ex.repMax + ' reps con RIR ≥ ' + ex.rir + ' (' + repsStr(L) + '). ' + (j.high ? 'RIR muy por encima del objetivo: salto del ' + j.pct + ' %' : 'Salto del ' + j.pct + ' %') + ' (+' + fmtKg(j.jump) + ' kg), unas ' + Math.max(j.predReps, 1) + ' reps previstas.' });
+    }
+
+    // contables: sin dolor ni fatiga
+    function countable(h, i) {
+      if (h.e.pain != null && h.e.pain !== '' && +h.e.pain >= st.painThreshold) return null;
+      var s = strikeInfo(run, i, ex, ctx);
+      if (s.strike && LOWER[ex.group] && runContext(h.s, ctx.runs, st).fatigue) return null;
+      return s;
+    }
+    var strikes = [];
+    for (var i = idx; i >= 0 && strikes.length < st.strikesToDrop; i--) {
+      if (run[i].calib) break;
+      var s = countable(run[i], i);
+      if (s === null) continue;
+      if (!s.strike) break;
+      strikes.push(s);
+    }
+    if (strikes.length >= st.strikesToDrop) {
+      var byReps = strikes.some(function (x) { return x.types.indexOf('reps') >= 0 || x.types.indexOf('e1rm') >= 0; });
+      var pct = byReps ? st.dropRepsPct : st.dropRirPct;
+      var why = si.grace ? 'e1RM ≥ ' + st.graceE1rmPct + ' % por debajo tras la subida'
+        : (si.types.indexOf('reps') >= 0 ? '1ª serie por debajo de ' + ex.repMin + ' reps' : 'RIR de la 1ª serie ' + st.rirDropPoints + ' puntos bajo el objetivo');
+      if (ex.bodyweight) {
+        if (L.load <= 0) return out({ action: 'mantener', kg: 0, reason: why + ' en ' + st.strikesToDrop + ' sesiones, pero no hay lastre que quitar: baja el rango o usa una variante asistida.' });
+        var tot = totalLoad(ex, L.load, L.s.date, ctx.body);
+        var steps = Math.max(1, Math.round(tot * pct / 100 / ex.inc));
+        return out({ action: 'bajar', kg: Math.max(0, round2(L.load - steps * ex.inc)), reason: why + ' en ' + st.strikesToDrop + ' sesiones seguidas (−' + pct + ' %).' });
+      }
+      return out({ action: 'bajar', kg: dropKg(L.load, pct, ex.inc), reason: why + ' en ' + st.strikesToDrop + ' sesiones seguidas (−' + pct + ' %).' });
+    }
+
+    // mantener (+ estancamiento)
+    var res = { action: 'mantener', kg: L.load };
+    var sets = workSets(L.e);
+    var target = sets.map(function (x) { return +x.reps; });
+    var bumped = false;
+    for (i = 0; i < target.length; i++) if (target[i] < ex.repMax) { target[i]++; bumped = true; break; }
+    res.targetReps = target;
+    if (si.grace) res.reason = 'Adaptación a la carga nueva (e1RM ' + (si.drop > 0 ? '−' + si.drop.toFixed(1) + ' %' : 'estable') + '). Objetivo: ' + target.join('/') + '.';
+    else if (si.strike) res.reason = (si.types.indexOf('reps') >= 0 ? '1ª serie por debajo de ' + ex.repMin + ' reps' : 'RIR de la 1ª serie muy bajo') + ' (1 de ' + st.strikesToDrop + '). Repite carga.';
+    else if (!bumped) res.reason = 'Tope de reps pero RIR por debajo de ' + ex.rir + '. Repite y busca el RIR objetivo.';
+    else res.reason = 'Series en rango (' + repsStr(L) + '). Objetivo: ' + target.join('/') + '.';
+
+    // estancamiento: mismas cargas, ninguna de las N últimas supera la mejor anterior
+    var same = []; for (i = idx; i >= 0 && run[i].load === L.load; i--) same.unshift(run[i]);
+    var N = st.stallSessions;
+    if (same.length >= N + 1) {
+      var prior = same.slice(0, same.length - N).map(score);
+      var best = Math.max.apply(null, prior);
+      var recent = same.slice(-N).map(score);
+      if (Math.max.apply(null, recent) <= best) {
+        var anyFatigue = lower && same.slice(-N).some(function (h) { return runContext(h.s, ctx.runs, st).fatigue; });
+        var bw = blockWeekN(sessionWeek(L.s, ctx.weeks), st);
+        var option = anyFatigue ? 'revisar la carga de carrera' : (bw >= st.blockLength - 2 ? 'adelantar la descarga' : 'cambiar de variante');
+        res.flags = { stall: true, option: option };
+        res.reason = 'Estancado: ' + N + ' sesiones sin mejorar reps ni RIR con ' + fmtKg(L.load) + unit + '. Propuesta: ' + option + '.';
+      }
+    }
+    return out(res);
+  }
+
+  /* ---------- descarga reactiva ---------- */
+  function sessionE1rm(h, ex, body) {
+    var sets = workSets(h.e); if (!sets.length) return 0;
+    return sets.reduce(function (a, s) { return a + e1rm(totalLoad(ex, s.kg, h.s.date, body), s.reps, s.rir); }, 0) / sets.length;
+  }
+  function weekWorsened(n, sessions, library, ctx) {
+    var st = ctx.settings; var byGroup = {}; var seen = {};
+    function dl(x) { return x.deload != null ? !!x.deload : isDeloadN(sessionWeek(x, ctx.weeks), st); }
+    sortSessions(sessions).forEach(function (s) {
+      if (s.status !== 'done' || sessionWeek(s, ctx.weeks) !== n) return;
+      if (dl(s)) return;
+      (s.entries || []).forEach(function (e) {
+        var ex = library[e.exerciseId]; if (!ex || !effSets(e).length) return;
+        var H = slotHistory(sessions, slotKey(e.exerciseId, s.dayId)).filter(function (h) {
+          return !dl(h.s);
+        });
+        var i = -1; for (var k = 0; k < H.length; k++) if (H[k].s.id === s.id) i = k;
+        if (i < 1) return;
+        if (LOWER[ex.group] && runContext(s, ctx.runs, st).fatigue) return;
+        var a = sessionE1rm(H[i - 1], ex, ctx.body), b = sessionE1rm(H[i], ex, ctx.body);
+        if (a > 0 && (1 - b / a) * 100 >= st.worsenPct) {
+          if (seen[e.exerciseId]) return; seen[e.exerciseId] = 1;
+          (byGroup[ex.group] = byGroup[ex.group] || []).push(ex.name);
+        }
+      });
+    });
+    var groups = [];
+    for (var g in byGroup) if (byGroup[g].length >= st.worsenCount) groups.push({ group: g, exercises: byGroup[g] });
+    return groups;
+  }
+
+  /* ---------- volumen ---------- */
+  function weekVolume(n, sessions, library, weeks) {
+    var v = {};
+    sessions.forEach(function (s) {
+      if (sessionWeek(s, weeks) !== n) return;
+      (s.entries || []).forEach(function (e) {
+        var ex = library[e.exerciseId]; if (!ex) return;
+        var n = effSets(e).length; if (!n) return;
+        v[ex.group] = (v[ex.group] || 0) + n;
+        (ex.secondary || []).forEach(function (g) { v[g] = (v[g] || 0) + 0.5 * n; });
+      });
+    });
+    return v;
+  }
+
+  /* ---------- récords e historial ---------- */
+  function exerciseSeries(exerciseId, sessions, ex, body) {
+    var pts = [];
+    sortSessions(sessions).forEach(function (s) {
+      if (s.status !== 'done') return;
+      (s.entries || []).forEach(function (e) {
+        if (e.exerciseId !== exerciseId) return;
+        var best = 0;
+        effSets(e).forEach(function (st) { best = Math.max(best, e1rm(totalLoad(ex, st.kg, s.date, body), st.reps, st.rir)); });
+        if (best > 0) pts.push({ date: s.date, e1rm: round2(best), sessionId: s.id });
+      });
+    });
+    return pts;
+  }
+  function records(exerciseId, sessions, ex, body) {
+    var r = { e1rm: null, heaviest: null, mostReps: null };
+    sessions.forEach(function (s) {
+      if (s.status !== 'done') return;
+      (s.entries || []).forEach(function (e) {
+        if (e.exerciseId !== exerciseId) return;
+        effSets(e).forEach(function (st) {
+          var v = e1rm(totalLoad(ex, st.kg, s.date, body), st.reps, st.rir);
+          if (!r.e1rm || v > r.e1rm.value) r.e1rm = { value: round2(v), kg: +st.kg, reps: +st.reps, rir: +st.rir, date: s.date };
+          if (!r.heaviest || +st.kg > r.heaviest.kg || (+st.kg === r.heaviest.kg && +st.reps > r.heaviest.reps)) r.heaviest = { kg: +st.kg, reps: +st.reps, date: s.date };
+          if (!r.mostReps || +st.reps > r.mostReps.reps || (+st.reps === r.mostReps.reps && +st.kg > r.mostReps.kg)) r.mostReps = { kg: +st.kg, reps: +st.reps, date: s.date };
+        });
+      });
+    });
+    return r;
+  }
+
+  /* ---------- proyección del bloque ----------
+     Simula las reglas suponiendo que cada sesión se hace con el RIR objetivo.
+     mode 'min': +1 rep en la primera serie que no esté en el tope (lo mínimo que pide "mantener").
+     mode 'max': +1 rep en todas las series que no estén en el tope.
+     Al llegar al tope en todas: +1 incremento y las reps se estiman con Epley manteniendo el e1RM. */
+  function repsAt(ex, fromLoad, fromReps, toLoad, date, body) {
+    var e = e1rm(totalLoad(ex, fromLoad, date, body), fromReps, ex.rir);
+    var t = totalLoad(ex, toLoad, date, body);
+    return Math.max(1, Math.floor((e / t - 1) * 30 - ex.rir));
+  }
+  function stepPlan(st0, ex, mode, date, body, st) {
+    var reps = st0.reps.slice();
+    if (reps.every(function (r) { return r >= ex.repMax; })) {
+      var nl = jumpFor(ex, st0.load, ex.repMax, reps.map(function () { return ex.rir; }), date, body, st).kg;
+      var nr = repsAt(ex, st0.load, ex.repMax, nl, date, body);
+      return { load: nl, reps: reps.map(function () { return nr; }), up: true };
+    }
+    for (var i = 0; i < reps.length; i++) {
+      if (reps[i] < ex.repMax) { reps[i]++; if (mode === 'min') break; }
+    }
+    return { load: st0.load, reps: reps, up: false };
+  }
+  // Devuelve { weeks: [{n, blockWeek, deload, load, reps, rir}], start, end, basedOn }
+  function projectSlot(key, ex, sessions, ctx, mode) {
+    var st = ctx.settings; var weeks = ctx.weeks;
+    var H = slotHistory(sessions, key);
+    var n = currentWeek(weeks);
+    var doneThisWeek = H.some(function (h) { return sessionWeek(h.s, weeks) === n; });
+    var w0 = doneThisWeek ? n + 1 : n;
+    var bw0 = blockWeekN(w0, st);
+    var wEnd = w0 + (st.blockLength - bw0); // semana de descarga del bloque en curso
+    var out = { weeks: [], basedOn: H.length, startLoad: null, startReps: null };
+    if (!H.length) return out;
+    var last = H[H.length - 1];
+    var work = workSets(last.e);
+    var stt = { load: workLoad(last.e), reps: work.map(function (x) { return +x.reps; }) };
+    out.startLoad = stt.load; out.startReps = stt.reps.slice();
+    var rec = evaluateSlot(key, ex, sessions, ctx);
+    var date = last.s.date;
+    var first = true;
+    for (var w = w0; w <= wEnd; w++) {
+      var dl = isDeloadN(w, st);
+      if (dl) {
+        out.weeks.push({ n: w, blockWeek: blockWeekN(w, st), deload: true, load: stt.load, reps: stt.reps.slice(0, Math.ceil(stt.reps.length / 2)), rir: Math.max(st.deloadRirMin, ex.rir) });
+        continue;
+      }
+      if (first) {
+        first = false;
+        if (rec.action === 'subir' || rec.action === 'mantener') stt = stepPlan(stt, ex, mode, date, ctx.body, st);
+        else if (rec.action === 'bajar') { var nr = repsAt(ex, stt.load, stt.reps[0], rec.kg, date, ctx.body); stt = { load: rec.kg, reps: stt.reps.map(function () { return Math.max(nr, ex.repMin); }) }; }
+        // calibración, dolor o fatiga: repetir
+      } else stt = stepPlan(stt, ex, mode, date, ctx.body, st);
+      out.weeks.push({ n: w, blockWeek: blockWeekN(w, st), deload: false, load: stt.load, reps: stt.reps.slice(), rir: ex.rir });
+    }
+    return out;
+  }
+
+  /* ---------- migraciones ---------- */
+  // Devuelve state con meta migrada; state.changed = true si hay que guardarla.
+  function migrate(state, todayStr, weeks) {
+    if (!state.meta) return state;
+    var v = state.meta.schemaVersion || 1;
+    if (v < 2) {
+      // v1 → v2: las semanas dejan de ser de calendario y avanzan al cerrar semana.
+      var st = settingsOf(state.meta.settings);
+      var t = todayStr || fmtDate(new Date());
+      var cal = blockWeek(t, st) || 1;
+      var raw = (state.meta.settings || {});
+      // la semana en curso conserva su número de bloque; si ya hay offset (migración repetida), se respeta
+      if (typeof raw.blockOffset !== 'number') raw.blockOffset = cal - currentWeek(weeks);
+      raw.manualDeloadWeeks = (raw.manualDeloadWeeks || []).map(function (k) {
+        if (typeof k === 'number') return k;
+        return 1 + Math.round(daysBetween(weekKey(t), k) / 7);
+      }).filter(function (n) { return n >= 1; });
+      state.meta.settings = raw;
+      v = 2; state.changed = true;
+    }
+    state.meta.schemaVersion = v;
+    return state;
+  }
+
+  var api = {
+    SCHEMA_VERSION: SCHEMA_VERSION, GROUPS: GROUPS, LOWER: LOWER, DEFAULT_SETTINGS: DEFAULT_SETTINGS,
+    settingsOf: settingsOf, weekKey: weekKey, addDays: addDays, daysBetween: daysBetween, fmtDate: fmtDate, parseDate: parseDate,
+    blockWeek: blockWeek, isDeloadWeek: isDeloadWeek, trainingWeek: trainingWeek, currentWeek: currentWeek, sessionWeek: sessionWeek,
+    blockWeekN: blockWeekN, isDeloadN: isDeloadN, weekRange: weekRange, closesOf: closesOf, bwAt: bwAt, totalLoad: totalLoad, e1rm: e1rm, effSets: effSets, workLoad: workLoad, workSets: workSets,
+    isPeakWeek: isPeakWeek, runContext: runContext, slotKey: slotKey, slotHistory: slotHistory, sortSessions: sortSessions,
+    projectSlot: projectSlot, jumpFor: jumpFor, evaluateSlot: evaluateSlot, weekWorsened: weekWorsened, weekVolume: weekVolume,
+    exerciseSeries: exerciseSeries, records: records, migrate: migrate, fmtKg: fmtKg, round2: round2, localMs: localMs
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
+})(this);
+
+</script>
+<script>
+/* Conexión con Supabase. Los dos valores son públicos por diseño: quien protege los datos es el inicio
+   de sesión y los permisos de supabase/esquema.sql. NUNCA pongas aquí una clave "secret" o "service_role".
+   Vacío = la app funciona solo en este dispositivo. */
+window.FUERZA_CONFIG = {
+  supabaseUrl: 'https://xmrmtqyeniakatwgncxk.supabase.co',
+  supabaseKey: 'sb_publishable_pVets4cKOTLzER8kEenhgg_zo2p-YOQ'
+};
+
+</script>
+<script>
+/* Adaptador de almacenamiento: IndexedDB en el dispositivo + copia sincronizada en Supabase.
+   Misma API que store-local.js (claude.use('db') y claude.use('downloads')), así que app.js no cambia.
+   - Guardar termina cuando el dato está en el dispositivo; la nube va detrás y nunca bloquea.
+   - Cada documento lleva updatedAt (gana el más reciente) y dirty (falta subirlo).
+   - Un borrado es una marca que también se sincroniza. El servidor archiva toda versión anterior.
+   - Un error de lectura se propaga como error: nunca se trata como "no hay datos". */
+(function () {
+  'use strict';
+  const cfg = window.FUERZA_CONFIG || {};
+  const base = (cfg.supabaseUrl || '').replace(/\/+$/, ''), key = cfg.supabaseKey || '';
+  const configured = !!(base && key);
+  const OLD_KEY = 'fuerza-db-v1';
+
+  /* ---------- IndexedDB ---------- */
+  let dbp = null;
+  function open() {
+    return dbp = dbp || new Promise((resolve, reject) => {
+      const q = indexedDB.open('fuerza', 1);
+      q.onupgradeneeded = () => { q.result.createObjectStore('docs', { keyPath: 'path' }); q.result.createObjectStore('kv'); };
+      q.onsuccess = () => {
+        const d = q.result;
+        d.onclose = () => { dbp = null; };
+        d.onversionchange = () => { d.close(); dbp = null; };
+        resolve(d);
+      };
+      q.onerror = () => { dbp = null; reject(q.error); };
+    });
+  }
+  // Ejecuta work(docs, kv) en una transacción; devuelve su resultado cuando ya está escrita en disco.
+  async function tx(mode, work, retried) {
+    const d = await open();
+    try {
+      return await new Promise((resolve, reject) => {
+        const t = d.transaction(['docs', 'kv'], mode, { durability: 'strict' });
+        let out;
+        t.oncomplete = () => resolve(out instanceof IDBRequest ? out.result : out);
+        t.onabort = () => reject(t.error || new Error('Transacción cancelada'));
+        out = work(t.objectStore('docs'), t.objectStore('kv'));
+      });
+    } catch (e) {
+      // iOS puede cerrar la conexión con la app en segundo plano: reabrir una vez.
+      if (!retried && e && (e.name === 'InvalidStateError' || e.name === 'UnknownError')) { dbp = null; return tx(mode, work, true); }
+      throw e;
+    }
+  }
+  const kvGet = k => tx('readonly', (docs, kv) => kv.get(k));
+  const kvSet = (k, v) => tx('readwrite', (docs, kv) => { kv.put(v, k); });
+  const allDocs = () => tx('readonly', docs => docs.getAll());
+
+  // Pasa una sola vez los datos de la versión con localStorage. El original no se borra.
+  async function migrateLocal() {
+    if (await kvGet('migrated')) return;
+    const raw = localStorage.getItem(OLD_KEY);
+    const old = raw ? JSON.parse(raw) : {};
+    await tx('readwrite', (docs, kv) => {
+      Object.keys(old).forEach(path => docs.put({ path: path, data: JSON.stringify(old[path]), updatedAt: old[path].updatedAt || 1, deleted: false, dirty: true }));
+      kv.put(true, 'migrated');
+    });
+  }
+  const ready = migrateLocal();
+  ready.catch(e => console.error('FUERZA: no se pueden leer los datos', e));
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
+
+  /* ---------- API que usa app.js ---------- */
+  const listeners = {};
+  async function emit(col, only) {
+    let docs = [], waiting = false;
+    try {
+      await ready;
+      const all = (await allDocs()).filter(d => !d.deleted);
+      docs = all.filter(d => { const p = d.path.split('/'); return p.length === 2 && p[0] === col; })
+        .map(d => ({ id: d.path.split('/')[1], data: () => JSON.parse(d.data) }));
+      // Dispositivo nuevo con sesión: no decir "no hay datos" hasta haber mirado en la nube.
+      if (!all.length && configured) { const s = await kvGet('session'); waiting = !!s && (await kvGet('synced')) !== s.user.id; }
+    } catch (e) {
+      (only ? [only] : listeners[col] || []).forEach(l => l.err && l.err(e));
+      return;
+    }
+    const snap = { docs: docs, size: docs.length, empty: !docs.length, metadata: { fromCache: waiting, hasPendingWrites: false } };
+    (only ? [only] : listeners[col] || []).forEach(l => l.cb(snap));
+  }
+  const emitAll = () => Promise.all(Object.keys(listeners).map(c => emit(c)));
+
+  async function save(path, data) {
+    try {
+      await ready;
+      await tx('readwrite', docs => {
+        const q = docs.get(path);
+        q.onsuccess = () => docs.put({
+          path: path, data: data === null ? null : JSON.stringify(data), deleted: data === null, dirty: true,
+          updatedAt: Math.max(Date.now(), ((q.result && q.result.updatedAt) || 0) + 1)
+        });
+      });
+    } catch (e) { throw { code: e && e.name === 'QuotaExceededError' ? 'quota_exceeded' : 'unavailable', message: String(e) }; }
+    emit(path.split('/')[0]);
+    schedule(1200); refresh();
+  }
+  const db = {
+    collection: col => ({
+      onSnapshot: (cb, err) => {
+        const l = { cb: cb, err: err };
+        (listeners[col] = listeners[col] || []).push(l);
+        emit(col, l);
+        return () => { listeners[col] = listeners[col].filter(x => x !== l); };
+      }
+    }),
+    doc: path => ({ set: data => save(path, data), delete: () => save(path, null) })
+  };
+  const downloads = {
+    save: o => {
+      const blob = new Blob([o.data], { type: /\.json$/.test(o.filename) ? 'application/json' : 'text/csv' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = o.filename;
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      return Promise.resolve();
+    }
+  };
+  window.claude = { use: name => Promise.resolve(name === 'db' ? db : name === 'downloads' ? downloads : null) };
+
+  /* ---------- Supabase: sesión ---------- */
+  async function http(method, path, body, headers) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);
+    try {
+      const res = await fetch(base + path, { method: method, signal: ctl.signal, cache: 'no-store', headers: Object.assign({ apikey: key, 'Content-Type': 'application/json' }, headers), body: body === undefined ? undefined : JSON.stringify(body) });
+      const text = await res.text();
+      if (!res.ok) throw { status: res.status, message: text.slice(0, 300) };
+      return text ? JSON.parse(text) : null;
+    } finally { clearTimeout(timer); }
+  }
+  const toSession = r => ({ access: r.access_token, refresh: r.refresh_token, expires: Date.now() + r.expires_in * 1000, user: { id: r.user.id, email: r.user.email } });
+  async function token(force) {
+    const s = await kvGet('session');
+    if (!s) return null;
+    if (!force && Date.now() < s.expires - 60000) return s;
+    let r;
+    try { r = toSession(await http('POST', '/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh })); }
+    catch (e) {
+      if (e && (e.status === 400 || e.status === 401 || e.status === 403)) { await kvSet('session', null); expired = true; emitAll(); return null; }
+      throw e;
+    }
+    await kvSet('session', r);
+    return r;
+  }
+  async function rest(method, path, body, headers) {
+    for (let retry = false; ; retry = true) {
+      const s = await token(retry);
+      if (!s) throw { signedOut: true };
+      try { return await http(method, '/rest/v1/' + path, body, Object.assign({ Authorization: 'Bearer ' + s.access }, headers)); }
+      catch (e) { if (retry || !e || e.status !== 401) throw e; }
+    }
+  }
+
+  /* ---------- Supabase: sincronización ---------- */
+  const PAGE = 500, OVERLAP = 100;
+  const fetchPage = after => rest('GET', 'fuerza_docs?select=path,data,updated_at,deleted,seq&order=seq.asc&limit=' + PAGE + '&seq=gt.' + after);
+  // Mismo contenido, sin contar la hora de guardado ni el orden de las claves.
+  function canon(text) {
+    const sort = v => Array.isArray(v) ? v.map(sort) : v && typeof v === 'object' ? Object.keys(v).sort().reduce((o, k) => { o[k] = sort(v[k]); return o; }, {}) : v;
+    const v = JSON.parse(text); if (v && typeof v === 'object') delete v.updatedAt;
+    return JSON.stringify(sort(v));
+  }
+
+  // Primera vez que este dispositivo se une a esta cuenta. Se juntan los datos de los dos lados;
+  // si un mismo documento difiere, decide la persona. Devuelve false si falta esa decisión.
+  async function link(user) {
+    const remote = {}; let after = 0;
+    for (; ;) { const rows = await fetchPage(after); rows.forEach(r => { remote[r.path] = r; after = r.seq; }); if (rows.length < PAGE) break; }
+    const kind = d => {
+      const r = remote[d.path];
+      if (!r) return 'solo-local';
+      if (d.deleted) return 'nube';
+      return !r.deleted && canon(r.data) === canon(d.data) ? 'igual' : 'distinto';
+    };
+    const conflicts = (await allDocs()).filter(d => kind(d) === 'distinto').length;
+    if (conflicts && !choice) { ask = conflicts; return false; }
+    await tx('readwrite', (docs, kv) => {
+      const q = docs.getAll();
+      q.onsuccess = () => {
+        q.result.forEach(d => {
+          const k = kind(d), r = remote[d.path];
+          if (k === 'solo-local') d.dirty = true;
+          else if (k === 'igual') { d.updatedAt = r.updated_at; d.dirty = false; }
+          else if (k === 'nube') { d.updatedAt = 0; d.dirty = false; }
+          else if (choice === 'movil') { d.updatedAt = Math.max(Date.now(), r.updated_at + 1); d.dirty = true; }
+          // Gana la nube: la versión local se sube como antigua para que quede archivada en el historial.
+          else { d.updatedAt = Math.min(1, r.updated_at); d.dirty = true; }
+          docs.put(d);
+        });
+        kv.put(user.id, 'linked'); kv.put(0, 'cursor');
+      };
+    });
+    ask = 0; choice = null;
+    return true;
+  }
+
+  async function push(user) {
+    for (; ;) {
+      const batch = (await allDocs()).filter(d => d.dirty).slice(0, 50);
+      if (!batch.length) return;
+      await rest('POST', 'fuerza_docs?on_conflict=user_id,path',
+        batch.map(d => ({ user_id: user.id, path: d.path, data: d.data, updated_at: d.updatedAt, deleted: d.deleted })),
+        { Prefer: 'resolution=merge-duplicates,return=minimal' });
+      await tx('readwrite', docs => {
+        batch.forEach(b => {
+          const q = docs.get(b.path);
+          q.onsuccess = () => { if (q.result && q.result.updatedAt === b.updatedAt) { q.result.dirty = false; docs.put(q.result); } };
+        });
+      });
+    }
+  }
+
+  async function pull() {
+    // El solape vuelve a mirar los últimos cambios por si dos dispositivos escribieron a la vez.
+    let after = Math.max(0, ((await kvGet('cursor')) || 0) - OVERLAP);
+    for (; ;) {
+      const rows = await fetchPage(after), changed = {};
+      let skipped = false;
+      if (rows.length) after = rows[rows.length - 1].seq;
+      await tx('readwrite', (docs, kv) => {
+        rows.forEach(r => {
+          const q = docs.get(r.path);
+          q.onsuccess = () => {
+            const d = q.result;
+            if (d && d.updatedAt >= r.updated_at) return;
+            if (d && d.dirty) { skipped = true; return; } // cambio local sin subir: se sube antes de aplicar
+            docs.put({ path: r.path, data: r.data, updatedAt: r.updated_at, deleted: r.deleted, dirty: false });
+            changed[r.path.split('/')[0]] = 1;
+          };
+        });
+        // Lectura al final de la cola: cuando responde, ya se sabe si se saltó algo.
+        const end = kv.get('cursor');
+        end.onsuccess = () => { if (!skipped && rows.length) kv.put(after, 'cursor'); };
+      });
+      await Promise.all(Object.keys(changed).map(c => emit(c)));
+      if (skipped) { again = true; return; }
+      if (rows.length < PAGE) return;
+    }
+  }
+
+  let running = false, again = false, timer = null, fails = 0, ask = 0, choice = null, expired = false, error = null;
+  function schedule(ms) { if (!configured) return; clearTimeout(timer); timer = setTimeout(sync, ms); }
+  async function sync() {
+    if (!configured) return;
+    if (running) { again = true; return; }
+    clearTimeout(timer); running = true; again = false; refresh();
+    try {
+      await ready;
+      const s = await token();
+      if (s && ((await kvGet('linked')) === s.user.id || await link(s.user))) {
+        await push(s.user);
+        await pull();
+        const first = (await kvGet('synced')) !== s.user.id;
+        await tx('readwrite', (docs, kv) => { kv.put(s.user.id, 'synced'); kv.put(Date.now(), 'lastSync'); });
+        if (first) await emitAll();
+      }
+      fails = 0; error = null;
+    } catch (e) {
+      if (!(e && e.signedOut)) {
+        fails++;
+        error = e && e.status ? 'Supabase responde con error ' + e.status + '. ' + e.message : 'red';
+        if (e && e.status) console.warn('FUERZA: error al sincronizar', e);
+        schedule(Math.min(300000, 15000 * Math.pow(2, fails - 1)));
+      }
+    }
+    running = false; refresh();
+    if (again) { again = false; schedule(300); }
+  }
+  window.addEventListener('online', () => sync());
+  document.addEventListener('visibilitychange', () => sync()); // al volver, y al salir para subir lo último
+
+  /* ---------- Estado para cloud-ui.js ---------- */
+  let onState = null;
+  async function refresh() {
+    if (!onState) return;
+    let st;
+    try {
+      await ready;
+      const s = await kvGet('session');
+      st = { configured: configured, email: s && s.user.email, dirty: (await allDocs()).filter(d => d.dirty).length, lastSync: await kvGet('lastSync'), running: running, ask: ask, expired: expired, error: error };
+    } catch (e) { st = { broken: true }; }
+    onState(st);
+  }
+  window.fuerzaCloud = {
+    watch: cb => { onState = cb; refresh(); },
+    sync: sync,
+    choose: c => { choice = c; return sync(); },
+    signIn: async (email, password) => {
+      await ready;
+      const s = toSession(await http('POST', '/auth/v1/token?grant_type=password', { email: email, password: password }));
+      await kvSet('session', s); expired = false;
+      await emitAll(); await sync();
+    },
+    // Cerrar sesión no borra nada de este dispositivo.
+    signOut: async () => { await kvSet('session', null); ask = 0; choice = null; error = null; await emitAll(); refresh(); }
+  };
+  sync();
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var E = window.Engine;
+
+  /* ================= estado ================= */
+  var S = {
+    db: null, dl: null, status: 'loading', appReady: false, sesReady: false,
+    meta: null, lib: {}, routine: { days: [] }, body: { entries: [] }, runs: { weeks: {} }, weeks: { closes: [] }, sessions: {}, needMetaSave: false,
+    tab: lsGet('fz-tab') || 'train', route: null, sheet: null,
+    drafts: lsGetJSON('fz-drafts') || {}, editSet: null, overrideOpen: null,
+    histMode: 'ex', volWeek: null, runWeek: null, exSearch: '', libSearch: '',
+    inflight: {}, pending: lsGetJSON('fz-pending') || {}, toast: null, confirm: null, tipText: {}
+  };
+
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } }
+  function lsGetJSON(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function today() { return E.fmtDate(new Date()); }
+  function kg(x) { return x == null || x === '' ? '—' : E.fmtKg(+x); }
+  function num(v) { if (v === '' || v == null) return NaN; return +String(v).replace(',', '.'); }
+  function uid(p) { return (p || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  var DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  function fd(s) { if (!s) return ''; var d = E.parseDate(s); return d.getDate() + ' ' + MESES[d.getMonth()]; }
+  function fdw(s) { var d = E.parseDate(s); return DIAS[d.getDay()] + ' ' + d.getDate() + ' ' + MESES[d.getMonth()]; }
+  function weekLabel(wk) { var end = E.addDays(wk, 6); return fd(wk) + ' – ' + fd(end); }
+  function settings() { return E.settingsOf(S.meta && S.meta.settings); }
+  function sessionsArr() { return Object.keys(S.sessions).map(function (k) { return S.sessions[k]; }); }
+  function ctx(extra) { var c = { settings: settings(), body: S.body, runs: S.runs, weeks: S.weeks }; for (var k in extra || {}) c[k] = extra[k]; return c; }
+  function exOf(id) { return S.lib[id] || { id: id, name: id + ' (borrado)', group: '', secondary: [], repMin: 8, repMax: 12, rir: 2, inc: 2.5, sets: 3 }; }
+  function dayOf(id) { return (S.routine.days || []).filter(function (d) { return d.id === id; })[0]; }
+  function openSession() { return sessionsArr().filter(function (s) { return s.status === 'open'; }).sort(function (a, b) { return b.startedAt - a.startedAt; })[0]; }
+
+  var ACTION_LABEL = { subir: 'Subir', bajar: 'Bajar', mantener: 'Mantener', fatiga: 'Fatiga', calibracion: 'Calibración', dolor: 'Dolor', descarga: 'Descarga' };
+  function chip(action, kgv, ex, extraCls) {
+    var t = action === 'calibracion' && kgv != null && kgv !== '' ? 'Repetir' : (ACTION_LABEL[action] || action);
+    var unit = ex && ex.bodyweight ? ' kg lastre' : ' kg';
+    var k = kgv == null || kgv === '' ? '' : ' · ' + kg(kgv) + unit;
+    return '<span class="chip c-' + action + (extraCls ? ' ' + extraCls : '') + '">' + t + k + '</span>';
+  }
+
+  /* ================= persistencia ================= */
+  var queues = {};
+  function setSync() { var el = document.getElementById('sync'); if (el) el.outerHTML = syncHtml(); }
+  function syncHtml() {
+    var n = Object.keys(S.pending).length;
+    if (n) return '<button id="sync" class="sync bad" data-a="retry">Sin guardar en la nube (' + n + ') · reintentar</button>';
+    var fl = Object.keys(S.inflight).some(function (k) { return S.inflight[k] > 0; });
+    return '<span id="sync" class="sync">' + (fl ? 'Guardando…' : (S.db ? 'Guardado' : '')) + '</span>';
+  }
+  function write(path, data) {
+    data = clone(data); data.updatedAt = Date.now();
+    S.inflight[path] = (S.inflight[path] || 0) + 1; setSync();
+    var run = function () { return S.db.doc(path).set(data); };
+    queues[path] = (queues[path] || Promise.resolve()).then(function () {
+      if (!S.db) throw { code: 'unavailable' };
+      return run().catch(function (e) {
+        if (e && e.code === 'unavailable') return new Promise(function (r) { setTimeout(r, 600 + Math.random() * 800); }).then(run);
+        throw e;
+      });
+    }).then(function () {
+      delete S.pending[path]; lsSet('fz-pending', JSON.stringify(S.pending));
+    }, function (e) {
+      S.pending[path] = { data: data, at: Date.now() }; lsSet('fz-pending', JSON.stringify(S.pending));
+      if (e && e.code === 'quota_exceeded') toast('Base de datos llena: exporta y borra sesiones antiguas.');
+      else toast('Sin conexión: guardado en este móvil. Se subirá al reintentar.');
+    }).then(function () { S.inflight[path]--; setSync(); });
+    return queues[path];
+  }
+  function remove(path) {
+    S.inflight[path] = (S.inflight[path] || 0) + 1;
+    queues[path] = (queues[path] || Promise.resolve()).then(function () { return S.db.doc(path).delete(); })
+      .catch(function () { toast('No se pudo borrar. Revisa la conexión.'); })
+      .then(function () { S.inflight[path]--; setSync(); });
+    return queues[path];
+  }
+  function retryPending() {
+    Object.keys(S.pending).forEach(function (p) {
+      var d = S.pending[p].data; delete S.pending[p]; write(p, d);
+    });
+  }
+  window.addEventListener('online', function () { if (Object.keys(S.pending).length) retryPending(); });
+
+  function saveMeta() { return write('app/meta', S.meta); }
+  function saveLib() { return write('app/library', { items: S.lib }); }
+  function saveRoutine() { return write('app/routine', S.routine); }
+  function saveBody() { return write('app/body', S.body); }
+  function saveRuns() { return write('app/runs', S.runs); }
+  function saveWeeks() { return write('app/weeks', S.weeks); }
+  function curWeek() { return E.currentWeek(S.weeks); }
+  function sWeek(s) { return E.sessionWeek(s, S.weeks); }
+  function saveSession(s) { s.updatedAt = Date.now(); S.sessions[s.id] = s; return write('sessions/' + s.id, s); }
+  function saveDrafts() { lsSet('fz-drafts', JSON.stringify(S.drafts)); }
+
+  function boot() {
+    render();
+    var cl = window.claude;
+    if (!cl || !cl.use) { S.status = 'nodb'; render(); return; }
+    cl.use('downloads').then(function (d) { S.dl = d; }, function () { });
+    cl.use('db').then(function (db) {
+      if (!db) { S.status = 'nodb'; render(); return; }
+      S.db = db;
+      db.collection('app').onSnapshot(function (snap) {
+        snap.docs.forEach(function (d) {
+          if (S.inflight['app/' + d.id] > 0) return;
+          var v = d.data();
+          if (d.id === 'meta') S.rawMeta = clone(v);
+          else if (d.id === 'weeks') S.weeks = clone(v);
+          else if (d.id === 'library') S.lib = clone(v.items || {});
+          else if (d.id === 'routine') S.routine = clone(v);
+          else if (d.id === 'body') S.body = clone(v);
+          else if (d.id === 'runs') S.runs = clone(v);
+        });
+        if (S.rawMeta) { var m = E.migrate({ meta: S.rawMeta }, today(), S.weeks); S.meta = m.meta; S.rawMeta = null; if (m.changed) S.needMetaSave = true; }
+        if (!snap.metadata.fromCache) S.appReady = true;
+        updateStatus();
+      }, function () { S.status = 'error'; render(); });
+      db.collection('sessions').onSnapshot(function (snap) {
+        var seen = {};
+        snap.docs.forEach(function (d) {
+          seen[d.id] = 1;
+          if (S.inflight['sessions/' + d.id] > 0) return;
+          S.sessions[d.id] = clone(d.data());
+        });
+        Object.keys(S.sessions).forEach(function (id) { if (!seen[id] && !(S.inflight['sessions/' + id] > 0) && !S.pending['sessions/' + id]) delete S.sessions[id]; });
+        if (!snap.metadata.fromCache) S.sesReady = true;
+        updateStatus();
+      }, function () { S.status = 'error'; render(); });
+    });
+  }
+  var firstReady = true;
+  function updateStatus() {
+    if (S.meta) S.status = 'ready';
+    else if (S.appReady) S.status = 'empty';
+    if (S.status === 'ready' && firstReady && S.sesReady) {
+      firstReady = false;
+      // reintenta escrituras pendientes de una visita anterior si son más nuevas
+      Object.keys(S.pending).forEach(function (p) {
+        var id = p.split('/')[1]; var server = p.indexOf('sessions/') === 0 ? S.sessions[id] : null;
+        if (server && server.updatedAt >= S.pending[p].data.updatedAt) { delete S.pending[p]; }
+      });
+      lsSet('fz-pending', JSON.stringify(S.pending));
+      if (Object.keys(S.pending).length) retryPending();
+    }
+    if (S.status === 'ready' && S.needMetaSave) { S.needMetaSave = false; saveMeta(); }
+    softRender();
+  }
+  // no re-renderiza si el usuario está escribiendo en un campo
+  function softRender() {
+    var a = document.activeElement;
+    if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.type !== 'file') { S.dirty = true; return; }
+    render();
+  }
+  document.addEventListener('focusout', function () { if (S.dirty) { S.dirty = false; setTimeout(render, 0); } });
+
+  /* ================= recomendaciones ================= */
+  function recFor(exerciseId, dayId, upTo) {
+    var ex = exOf(exerciseId);
+    var arr = sessionsArr();
+    if (upTo) arr = arr.filter(function (s) { return s.date < upTo.date || (s.date === upTo.date && (s.startedAt || 0) <= (upTo.startedAt || 0)); });
+    var key = E.slotKey(exerciseId, dayId);
+    var r = E.evaluateSlot(key, ex, arr, ctx());
+    var H = E.slotHistory(arr, key);
+    var last = H[H.length - 1];
+    var ov = last && last.s.overrides && last.s.overrides[key];
+    r.override = ov || null;
+    r.last = last || null;
+    return r;
+  }
+  function targetKg(r) { return r.override ? r.override.kg : r.kg; }
+
+  function lastOfExerciseAnyDay(exerciseId) {
+    var best = null;
+    sessionsArr().forEach(function (s) {
+      if (s.status !== 'done') return;
+      (s.entries || []).forEach(function (e) {
+        if (e.exerciseId === exerciseId && E.effSets(e).length && (!best || s.date > best.s.date || (s.date === best.s.date && s.startedAt > best.s.startedAt))) best = { s: s, e: e };
+      });
+    });
+    return best;
+  }
+
+  // Borrador de series: copia la estructura de la última sesión (incluidas aproximaciones)
+  // y aplica la carga recomendada a las series de la carga de trabajo.
+  function buildDraft(session, idx) {
+    var e = session.entries[idx]; var ex = exOf(e.exerciseId);
+    var day = dayOf(session.dayId);
+    var slot = day && (day.slots || []).filter(function (x) { return x.id === e.slotId; })[0];
+    var n = (slot && !e.swappedFrom ? slot.sets : ex.sets) || 3;
+    var r = recFor(e.exerciseId, session.dayId);
+    var last = r.last || lastOfExerciseAnyDay(e.exerciseId);
+    var lastSets = last ? E.effSets(last.e) : [];
+    var L = lastSets.length ? E.workLoad(last.e) : null;
+    var k = targetKg(r);
+    if (k == null) k = L;
+    if (k == null && ex.bodyweight) k = 0;
+    function blank(v) { return v === null || v === undefined ? '' : v; }
+    var tmpl;
+    if (session.deload) {
+      var work = lastSets.length ? E.workSets(last.e) : [];
+      var nd = Math.ceil((work.length || n) / 2); tmpl = [];
+      for (var i = 0; i < nd; i++) {
+        var w = work[Math.min(i, work.length - 1)];
+        tmpl.push({ kg: L == null ? blank(k) : L, reps: w ? w.reps : '', rir: Math.max(settings().deloadRirMin, w ? +w.rir : 0), eff: true });
+      }
+    } else if (lastSets.length) {
+      tmpl = lastSets.map(function (x) { return { kg: +x.kg === L ? k : x.kg, reps: x.reps, rir: blank(x.rir), eff: true }; });
+    } else {
+      tmpl = []; for (var j = 0; j < n; j++) tmpl.push({ kg: blank(k), reps: '', rir: '', eff: true });
+    }
+    return tmpl.slice(E.effSets(e).length);
+  }
+  function draftsOf(session, idx) {
+    var d = S.drafts[session.id] = S.drafts[session.id] || {};
+    var key = idx + ':' + session.entries[idx].exerciseId;
+    if (!d[key]) { d[key] = buildDraft(session, idx); saveDrafts(); }
+    return d[key];
+  }
+
+  /* ================= render ================= */
+  var ICONS = {
+    train: '<svg viewBox="0 0 24 24"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></svg>',
+    hist: '<svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6"/></svg>',
+    vol: '<svg viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-7M20 20V9"/></svg>',
+    run: '<svg viewBox="0 0 24 24"><circle cx="14" cy="4.5" r="1.8"/><path d="M8 21l3-6 3 2v4M6 12l3-4h5l2 4 3 1M11 15l1-5"/></svg>',
+    set: '<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>'
+  };
+  var TABS = [['train', 'Entrenar'], ['hist', 'Historial'], ['vol', 'Volumen'], ['run', 'Carrera'], ['set', 'Ajustes']];
+
+  function render() {
+    var app = document.getElementById('app');
+    var y = window.scrollY;
+    var body;
+    if (S.status === 'loading') body = top('FUERZA') + '<div class="empty">Cargando tus datos…</div>';
+    else if (S.status === 'nodb') body = top('FUERZA') + '<div class="card empty"><p class="title">No se pueden cargar los datos aquí</p><p>Abre la app desde Claude con tu cuenta. Tus datos están guardados en tu cuenta, no en este navegador.</p></div>';
+    else if (S.status === 'error') body = top('FUERZA') + '<div class="card empty"><p class="title">Sin acceso a los datos</p><p>Solo el propietario de la app puede ver y guardar registros.</p></div>';
+    else if (S.status === 'empty') body = top('FUERZA') + '<div class="card empty stack"><p class="title">Todavía no hay datos</p><p>Importa una copia en JSON para empezar.</p><div><label class="btn primary">Importar JSON<input type="file" accept=".json,application/json" data-c="importJson" hidden></label></div></div>';
+    else if (S.route) body = routeView();
+    else body = tabView();
+    app.innerHTML = body + (S.route ? '' : tabbar()) + sheetHtml() + confirmHtml() + (S.toast ? '<div class="toast" role="status">' + esc(S.toast) + '</div>' : '');
+    var key = S.route ? S.route.name + (S.route.id || '') : S.tab;
+    if (S.lastKey === key) window.scrollTo(0, y); else window.scrollTo(0, 0);
+    S.lastKey = key;
+  }
+  function top(title, back) {
+    return '<header class="top">' + (back ? '<button class="back" data-a="back">‹ ' + esc(back) + '</button>' : '') +
+      '<h1>' + esc(title) + '</h1>' + syncHtml() + '</header>';
+  }
+  function tabbar() {
+    return '<div class="tabs"><nav>' + TABS.map(function (t) {
+      return '<button data-a="tab" data-v="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + ICONS[t[0]] + '<span>' + t[1] + '</span></button>';
+    }).join('') + '</nav></div>';
+  }
+  function tabView() {
+    if (S.tab === 'hist') return histView();
+    if (S.tab === 'vol') return volView();
+    if (S.tab === 'run') return runView();
+    if (S.tab === 'set') return settingsView();
+    return trainView();
+  }
+  function routeView() {
+    var r = S.route;
+    if (r.name === 'session') return sessionView(S.sessions[r.id]);
+    if (r.name === 'summary') return summaryView(S.sessions[r.id]);
+    if (r.name === 'exercise') return exerciseView(r.id);
+    if (r.name === 'exEdit') return exEditView(r.id);
+    if (r.name === 'routine') return routineView();
+    if (r.name === 'library') return libraryView();
+    if (r.name === 'plan') return planView();
+    return trainView();
+  }
+
+  /* ---------- Entrenar ---------- */
+  function trainView() {
+    var st = settings(); var t = today(); var n = curWeek();
+    var bw = E.blockWeekN(n, st); var dl = E.isDeloadN(n, st);
+    var days = S.routine.days || [];
+    var doneThis = {}; sessionsArr().forEach(function (s) { if (s.status === 'done' && sWeek(s) === n) doneThis[s.dayId] = s; });
+    var nDone = days.filter(function (d) { return doneThis[d.id]; }).length;
+    var h = top('Entrenar');
+    h += '<div class="stack">';
+    h += '<div class="row"><div class="grow"><div class="faint">' + fdw(t) + ' · ' + nDone + ' de ' + days.length + ' días hechos</div><div class="big">Semana ' + bw + ' <span class="muted" style="font-size:18px">de ' + st.blockLength + '</span></div></div>' + (dl ? '<span class="chip c-descarga">Descarga</span>' : '') + '</div>';
+    h += '<button class="btn block" data-a="route" data-v="plan">Plan de las próximas semanas y proyección ›</button>';
+    if (dl) h += '<div class="banner info"><div><strong>Semana de descarga.</strong> Mitad de series, misma carga, RIR ' + st.deloadRirMin + ' o más. No cuenta para progresar.</div></div>';
+    h += reactiveBanner();
+    var open = openSession();
+    if (open) h += '<div class="banner warn"><div><strong>Sesión en curso:</strong> ' + esc(open.dayName) + ' · ' + fdw(open.date) + '</div><div><button class="btn primary sm" data-a="openSession" data-id="' + open.id + '">Continuar</button></div></div>';
+    if (days.length && nDone >= days.length && !open) h += '<div class="banner info"><div><strong>Has completado los ' + days.length + ' días de esta semana.</strong> Ciérrala para empezar la semana ' + E.blockWeekN(n + 1, st) + (E.isDeloadN(n + 1, st) ? ' (descarga)' : '') + '.</div><div><button class="btn primary sm" data-a="closeWeek">Cerrar semana</button></div></div>';
+    days.forEach(function (d) {
+      var done = doneThis[d.id];
+      var lastDone = sessionsArr().filter(function (s) { return s.status === 'done' && s.dayId === d.id; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0];
+      h += '<section class="card day"><div class="row"><h3 class="grow">' + esc(d.name) + '</h3>' + (done ? '<span class="chip c-subir plain">Hecho ' + fd(done.date) + '</span>' : '<span class="faint">' + (lastDone ? 'última: ' + fd(lastDone.date) : 'sin registros') + '</span>') + '</div><ul>';
+      (d.slots || []).forEach(function (sl) {
+        var ex = exOf(sl.exerciseId); var r = recFor(sl.exerciseId, d.id);
+        var c = r.override ? chip(r.override.action || 'mantener', r.override.kg, ex) + ' <span class="faint">anulada</span>' : chip(r.action, r.kg, ex);
+        h += '<li><span class="n">' + esc(ex.name) + '</span><span class="row" style="gap:6px;flex:none">' + (r.flags && r.flags.stall ? '<span class="chip c-stall plain">Estancado</span>' : '') + c + '</span></li>';
+      });
+      h += '</ul><button class="btn ' + (done ? '' : 'primary ') + 'block" data-a="start" data-id="' + d.id + '">' + (done ? 'Repetir ' : 'Empezar ') + esc(d.name.split('·')[0].trim()) + '</button></section>';
+    });
+    if (!days.length) h += '<div class="card empty">No hay días en la rutina. Créalos en Ajustes › Rutina.</div>';
+    if (days.length && (nDone < days.length || open)) h += '<button class="btn block" data-a="closeWeek">Cerrar semana ' + bw + '</button>';
+    h += '</div>';
+    return h;
+  }
+  function reactiveBanner() {
+    var st = settings(); var n = curWeek();
+    var res = [];
+    [n, n - 1].forEach(function (w) { if (w >= 1) E.weekWorsened(w, sessionsArr(), S.lib, ctx()).forEach(function (g) { g.week = w; res.push(g); }); });
+    if (!res.length) return '';
+    var g = res[0]; var next = g.week + 1;
+    var marked = (st.manualDeloadWeeks || []).map(Number).indexOf(next) >= 0 || E.isDeloadN(next, st);
+    var label = 'la semana ' + E.blockWeekN(next, st) + (next === n ? ' (la actual)' : '');
+    return '<div class="banner warn"><div><strong>Descarga reactiva propuesta.</strong> ' + esc(g.group) + ' empeoró en ' + g.exercises.length + ' ejercicios en la semana ' + E.blockWeekN(g.week, st) + ' (' + esc(g.exercises.join(', ')) + ').</div>' +
+      (marked ? '<div class="small">' + label.charAt(0).toUpperCase() + label.slice(1) + ' es de descarga.</div>' : '<div><button class="btn sm" data-a="markDeload" data-v="' + next + '">Hacer descarga ' + label + '</button></div>') + '</div>';
+  }
+
+  /* ---------- Sesión ---------- */
+  function sessionView(s) {
+    if (!s) return top('Sesión', 'Entrenar') + '<div class="empty">Esta sesión ya no existe.</div>';
+    var h = top(s.dayName, s.status === 'done' ? 'Volver' : 'Entrenar');
+    h += '<div class="stack">';
+    h += '<div class="row wrap"><div class="field" style="width:11em"><label for="s-date">Fecha</label><input id="s-date" type="date" value="' + s.date + '" data-c="sessDate"></div>' +
+      (s.status === 'done' ? '<span class="chip c-mantener plain">Terminada</span>' : '') + (s.deload ? '<span class="chip c-descarga">Descarga</span>' : '') + '</div>';
+    if (s.deload) h += '<div class="banner info"><div><strong>Sesión de descarga:</strong> mitad de series, misma carga, RIR ' + settings().deloadRirMin + ' o más. No cuenta para progresar.</div></div>';
+    s.entries.forEach(function (e, i) { h += entryCard(s, e, i); });
+    h += '<button class="btn block" data-a="addEntry">+ Añadir ejercicio</button>';
+    h += '<div class="field"><label for="s-note">Nota de la sesión</label><textarea id="s-note" rows="2" data-c="sessNote" placeholder="Sueño, horario, sensaciones…">' + esc(s.note || '') + '</textarea></div>';
+    if (s.status === 'open') h += '<button class="btn primary block" data-a="finish">Terminar sesión y ver recomendaciones</button>';
+    else h += '<button class="btn primary block" data-a="openSummary" data-id="' + s.id + '">Ver recomendaciones de esta sesión</button>';
+    h += '<button class="btn danger block" data-a="discard">' + (s.status === 'open' ? 'Descartar sesión' : 'Borrar sesión') + '</button>';
+    h += '</div>';
+    return h;
+  }
+  function entryCard(s, e, i) {
+    var ex = exOf(e.exerciseId);
+    var r = recFor(e.exerciseId, s.dayId, s.status === 'done' ? { date: s.date, startedAt: s.startedAt - 1 } : null);
+    var h = '<section class="card ex" id="ex' + i + '"><div class="ex-head">';
+    h += '<div class="row" style="align-items:flex-start"><div class="ex-name grow">' + esc(ex.name) + '</div>';
+    if (!s.deload) h += r.override ? chip(r.override.action || 'mantener', r.override.kg, ex) : chip(r.action, r.kg, ex);
+    h += '</div>';
+    if (e.swappedFrom) h += '<div class="faint">Cambiado por ' + esc(exOf(e.swappedFrom).name) + ' · el original no cuenta esta vez</div>';
+    h += '<div class="ex-meta"><span>Rango ' + ex.repMin + '–' + ex.repMax + '</span><span>RIR ' + ex.rir + '</span><span>escalón ' + kg(ex.inc) + ' kg</span>' + (ex.bodyweight ? '<span>Peso corporal ' + kg(E.bwAt(s.date, S.body)) + ' kg</span>' : '') + (ex.unilateral ? '<span>Reps de un lado</span>' : '') + '</div>';
+    if (!s.deload) h += '<div class="ex-why">' + esc(r.override ? 'Anulaste la recomendación (' + (ACTION_LABEL[r.action] || r.action) + (r.kg != null ? ' ' + kg(r.kg) + ' kg' : '') + '). ' + (r.override.note || '') : r.reason) + '</div>';
+    if (r.last) h += '<div class="faint">Última vez (' + fd(r.last.s.date) + '): ' + E.effSets(r.last.e).map(function (x) { return kg(x.kg) + '×' + x.reps + ' @' + x.rir; }).join(' · ') + '</div>';
+    h += '</div><div class="sets"><div class="set head"><span>Serie</span><span style="text-align:center">' + (ex.bodyweight ? 'Lastre' : 'Kg') + '</span><span style="text-align:center">Reps</span><span style="text-align:center">RIR</span><span></span></div>';
+    var n = 0;
+    e.sets.forEach(function (x, j) {
+      if (x.eff !== false) n++;
+      var editing = S.editSet && S.editSet.s === s.id && S.editSet.i === i && S.editSet.j === j;
+      if (editing) h += setRow(x, 'e', i, j, x.eff === false ? 'C' : n) + '<div class="set" style="grid-template-columns:1fr auto auto;padding-block:4px"><span></span><button class="link" data-a="cancelEdit">Cancelar</button><button class="link" style="color:var(--down);margin-left:14px" data-a="delSet" data-i="' + i + '" data-j="' + j + '">Borrar serie</button></div>';
+      else h += '<div class="set done"><span class="idx' + (x.eff === false ? ' cal' : '') + '" style="display:grid;place-items:center">' + (x.eff === false ? 'cal' : n) + '</span><span class="val">' + kg(x.kg) + '</span><span class="val">' + x.reps + '</span><span class="val">' + (x.rir === null || x.rir === '' || x.rir === undefined ? '—' : x.rir) + '</span><button class="edit" data-a="editSet" data-i="' + i + '" data-j="' + j + '">Editar</button></div>';
+    });
+    if (s.status === 'open' || S.editSet == null) {
+      var rows = s.status === 'open' ? draftsOf(s, i) : [];
+      rows.forEach(function (row, j) { h += setRow(row, 'd', i, j, row.eff === false ? 'C' : n + 1 + rows.slice(0, j).filter(function (q) { return q.eff !== false; }).length); });
+    }
+    h += '</div><div class="ex-foot"><div class="row"><button class="btn sm" data-a="addSet" data-i="' + i + '">+ Serie</button><button class="btn sm" data-a="swap" data-i="' + i + '">Cambiar ejercicio</button>' + (e.sets.length === 0 && !e.slotId ? '<button class="btn sm danger" data-a="removeEntry" data-i="' + i + '">Quitar</button>' : '') + '</div>';
+    h += '<div><div class="faint" style="margin-bottom:4px">Dolor (opcional)</div><div class="pain">';
+    for (var p = 0; p <= 10; p++) h += '<button class="' + (p >= settings().painThreshold ? 'hi' : '') + '" aria-pressed="' + (e.pain === p) + '" data-a="pain" data-i="' + i + '" data-v="' + p + '">' + p + '</button>';
+    h += '</div></div><textarea rows="1" placeholder="Nota del ejercicio" data-c="entryNote" data-i="' + i + '">' + esc(e.note || '') + '</textarea></div></section>';
+    return h;
+  }
+  function setRow(row, kind, i, j, label) {
+    var rirOpts = '<option value=""' + (row.rir === '' || row.rir == null ? ' selected' : '') + '>–</option>';
+    for (var q = 0; q <= 6; q++) rirOpts += '<option value="' + q + '"' + (String(row.rir) === String(q) ? ' selected' : '') + '>' + q + '</option>';
+    var miss = row.eff !== false && (row.rir === '' || row.rir == null);
+    var id = kind + i + '-' + j;
+    return '<div class="set" data-k="' + kind + '" data-i="' + i + '" data-j="' + j + '">' +
+      '<button class="idx' + (row.eff === false ? ' cal' : '') + '" title="Tocar para marcar como calentamiento / efectiva" data-a="toggleEff">' + (row.eff === false ? 'cal' : label) + '</button>' +
+      '<input id="' + id + 'k" aria-label="Carga" inputmode="decimal" value="' + esc(row.kg === '' ? '' : String(row.kg).replace('.', ',')) + '" data-c="rowField" data-f="kg">' +
+      '<input id="' + id + 'r" aria-label="Repeticiones" inputmode="numeric" value="' + esc(row.reps) + '" data-c="rowField" data-f="reps">' +
+      '<select id="' + id + 'q" aria-label="RIR" class="' + (miss ? 'missing' : '') + '" data-c="rowField" data-f="rir">' + rirOpts + '</select>' +
+      '<button class="ok" aria-label="Guardar serie" data-a="saveSet">✓</button></div>';
+  }
+
+  /* ---------- Resumen / recomendaciones ---------- */
+  function summaryView(s) {
+    if (!s) return top('Recomendaciones', 'Entrenar') + '<div class="empty">Sesión no encontrada.</div>';
+    var h = top('Próxima sesión', 'Entrenar');
+    h += '<div class="stack"><div class="faint">' + esc(s.dayName) + ' · ' + fdw(s.date) + (s.deload ? ' · descarga (no cuenta para progresar)' : '') + '</div>';
+    var wk = E.weekWorsened(sWeek(s), sessionsArr(), S.lib, ctx());
+    if (wk.length) h += reactiveBanner();
+    s.entries.forEach(function (e, i) {
+      if (!E.effSets(e).length) return;
+      var ex = exOf(e.exerciseId); var key = E.slotKey(e.exerciseId, s.dayId);
+      var r = recFor(e.exerciseId, s.dayId, s);
+      var ov = s.overrides && s.overrides[key];
+      h += '<section class="card stack" style="gap:8px"><div class="row" style="align-items:flex-start"><div class="ex-name grow">' + esc(ex.name) + '</div>' + chip(r.action, r.kg, ex) + '</div>';
+      h += '<div class="ex-why">' + esc(r.reason) + '</div>';
+      if (r.flags && r.flags.stall) h += '<div><span class="chip c-stall plain">Estancamiento</span></div>';
+      if (ov) h += '<div class="banner info"><div><strong>Anulada:</strong> ' + (ACTION_LABEL[ov.action] || '') + ' · ' + kg(ov.kg) + ' kg' + (ov.note ? ' — ' + esc(ov.note) : '') + '</div><div><button class="link" data-a="clearOverride" data-k="' + key + '">Quitar anulación</button></div></div>';
+      if (S.overrideOpen === key) {
+        var cur = ov || { action: r.action === 'subir' || r.action === 'bajar' ? r.action : 'mantener', kg: r.kg != null ? r.kg : (E.effSets(e)[0].kg) };
+        h += '<div class="grid2"><div class="field"><label for="ov-a">Acción</label><select id="ov-a"><option value="subir"' + (cur.action === 'subir' ? ' selected' : '') + '>Subir</option><option value="mantener"' + (cur.action === 'mantener' ? ' selected' : '') + '>Mantener</option><option value="bajar"' + (cur.action === 'bajar' ? ' selected' : '') + '>Bajar</option></select></div>' +
+          '<div class="field"><label for="ov-k">' + (ex.bodyweight ? 'Lastre (kg)' : 'Carga (kg)') + '</label><input id="ov-k" inputmode="decimal" value="' + String(cur.kg).replace('.', ',') + '"></div></div>' +
+          '<div class="field"><label for="ov-n">Motivo (opcional)</label><input id="ov-n" value="' + esc(cur.note || '') + '"></div>' +
+          '<div class="btns"><button class="btn primary sm" data-a="saveOverride" data-k="' + key + '" data-i="' + i + '">Guardar anulación</button><button class="btn sm" data-a="cancelOverride">Cancelar</button></div>';
+      } else if (!s.deload) h += '<div><button class="link" data-a="openOverride" data-k="' + key + '">Anular recomendación</button></div>';
+      h += '</section>';
+    });
+    h += '<button class="btn primary block" data-a="back">Hecho</button></div>';
+    return h;
+  }
+
+  /* ---------- Plan del bloque ---------- */
+  function planView() {
+    var st = settings(); var arr = sessionsArr(); var c = ctx();
+    var days = S.routine.days || [];
+    var proj = {}; var allWeeks = {};
+    days.forEach(function (d) {
+      (d.slots || []).forEach(function (sl) {
+        var ex = exOf(sl.exerciseId); var key = E.slotKey(sl.exerciseId, d.id);
+        var mn = E.projectSlot(key, ex, arr, c, 'min'), mx = E.projectSlot(key, ex, arr, c, 'max');
+        proj[key] = { ex: ex, min: mn, max: mx, day: d };
+        mn.weeks.forEach(function (w) { allWeeks[w.n] = w.blockWeek; });
+      });
+    });
+    var ns = Object.keys(allWeeks).map(Number).sort(function (a, b) { return a - b; });
+    var h = top('Plan del bloque', 'Entrenar') + '<div class="stack">';
+    h += '<p class="faint" style="margin:0">Es una proyección de tus reglas suponiendo que cada sesión la haces con el RIR objetivo. <strong>Mínimo</strong>: +1 rep en una serie por sesión, lo que pide "mantener". <strong>Ritmo alto</strong>: +1 rep en todas las series. Al subir carga, las reps se estiman con Epley. Se recalcula cada vez que registras una sesión.</p>';
+    if (!ns.length) return h + '<div class="card empty">Registra al menos una sesión de cada día para ver el plan.</div></div>';
+    var endN = ns.filter(function (n) { return !E.isDeloadN(n, st); }).pop();
+    // Básicos: barra y peso corporal
+    var basics = Object.keys(proj).filter(function (k) { var e = proj[k].ex; return (e.equipment === 'Barra' || e.equipment === 'Peso corporal') && proj[k].min.weeks.length; });
+    if (basics.length) {
+      h += '<section class="card"><h3 class="title" style="margin-bottom:2px">Básicos al final del bloque</h3><div class="faint" style="margin-bottom:6px">Semana ' + allWeeks[endN] + ', la última antes de la descarga. Carga de trabajo' + ' y e1RM estimado.</div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ejercicio</th><th>Ahora</th><th>Semana ' + allWeeks[endN] + '</th><th>e1RM</th></tr></thead><tbody>';
+      basics.forEach(function (k) {
+        var p = proj[k]; var ex = p.ex; var u = ex.bodyweight ? ' kg lastre' : ' kg';
+        var a = p.min.weeks.filter(function (w) { return w.n === endN; })[0], b = p.max.weeks.filter(function (w) { return w.n === endN; })[0];
+        if (!a || !b) return;
+        var d = arr.length ? E.sortSessions(arr).reverse().filter(function (s) { return s.status === 'done'; })[0].date : today();
+        var e0 = E.e1rm(E.totalLoad(ex, p.min.startLoad, d, S.body), p.min.startReps[0], ex.rir);
+        var ea = E.e1rm(E.totalLoad(ex, a.load, d, S.body), a.reps[0], ex.rir), eb = E.e1rm(E.totalLoad(ex, b.load, d, S.body), b.reps[0], ex.rir);
+        var rng = function (x, y) { var lo = Math.min(x, y), hi = Math.max(x, y); return lo === hi ? kg(lo) : kg(lo) + '–' + kg(hi); };
+        h += '<tr><td>' + esc(ex.name) + '<div class="faint">' + esc(p.day.name.split('·')[0]) + (p.min.basedOn < 2 ? ' · basado en 1 sesión' : '') + '</div></td><td>' + kg(p.min.startLoad) + u + '<div class="faint">×' + p.min.startReps.join('/') + '</div></td><td><strong>' + rng(a.load, b.load) + '</strong>' + u + '<div class="faint">×' + a.reps.join('/') + (b.load !== a.load || b.reps.join() !== a.reps.join() ? ' a ×' + b.reps.join('/') : '') + '</div></td><td>' + kg(Math.round(e0)) + ' → ' + rng(Math.round(ea), Math.round(eb)) + '</td></tr>';
+      });
+      h += '</tbody></table></div><p class="faint" style="margin:6px 0 0">El e1RM se calcula con las reps de la 1ª serie y el RIR objetivo.</p></section>';
+    }
+    var sel = S.planWeek && allWeeks[S.planWeek] ? S.planWeek : ns[0];
+    var i = ns.indexOf(sel);
+    h += '<div class="row"><button class="btn sm" data-a="planWeek" data-v="' + (ns[i - 1] || '') + '" aria-label="Semana anterior"' + (i <= 0 ? ' disabled' : '') + '>‹</button><div class="grow" style="text-align:center"><div class="title">Semana ' + allWeeks[sel] + ' del bloque</div><div class="faint">' + (E.isDeloadN(sel, st) ? 'Descarga: mitad de series, misma carga, RIR ' + st.deloadRirMin + '+' : (sel === curWeek() ? 'semana en curso' : 'dentro de ' + (sel - curWeek()) + (sel - curWeek() === 1 ? ' semana' : ' semanas'))) + ' · mínimo</div></div><button class="btn sm" data-a="planWeek" data-v="' + (ns[i + 1] || '') + '" aria-label="Semana siguiente"' + (i >= ns.length - 1 ? ' disabled' : '') + '>›</button></div>';
+    days.forEach(function (d) {
+      h += '<section class="card"><h3 class="title" style="margin-bottom:4px">' + esc(d.name) + '</h3><div class="list">';
+      (d.slots || []).forEach(function (sl) {
+        var p = proj[E.slotKey(sl.exerciseId, d.id)]; var ex = p.ex;
+        var w = p.min.weeks.filter(function (x) { return x.n === sel; })[0];
+        var prev = p.min.weeks.filter(function (x) { return x.n < sel && !x.deload; }).pop();
+        var right;
+        if (!p.min.weeks.length) right = '<span class="faint">Calibración: elige carga</span>';
+        else if (!w) right = '<span class="faint">Hecho esta semana</span>';
+        else right = '<span class="num" style="font-family:var(--f-display);font-weight:600;font-size:18px">' + kg(w.load) + '<span class="faint" style="font-family:var(--f-body);font-weight:500"> kg' + (ex.bodyweight ? ' lastre' : '') + '</span> × ' + w.reps.join('/') + '</span><span class="faint"> @' + w.rir + '</span>' + (prev && w.load > prev.load ? ' <span class="chip c-subir plain">+' + kg(w.load - prev.load) + '</span>' : '');
+        h += '<div class="li" style="justify-content:space-between"><span class="n grow">' + esc(ex.name) + '</span><span style="text-align:right;flex:none">' + right + '</span></div>';
+      });
+      h += '</div></section>';
+    });
+    return h + '</div>';
+  }
+
+  /* ---------- Historial ---------- */
+  function histView() {
+    var h = top('Historial') + '<div class="stack"><div class="seg" role="group"><button aria-pressed="' + (S.histMode === 'ex') + '" data-a="histMode" data-v="ex">Ejercicios</button><button aria-pressed="' + (S.histMode === 'ses') + '" data-a="histMode" data-v="ses">Sesiones</button></div>';
+    var done = E.sortSessions(sessionsArr().filter(function (s) { return s.status === 'done'; })).reverse();
+    if (!done.length) return h + '<div class="card empty">Aún no hay sesiones terminadas. Al terminar la primera aparecerán aquí su gráfica de e1RM y sus récords.</div></div>';
+    if (S.histMode === 'ses') {
+      h += '<div class="card list">';
+      done.forEach(function (s) {
+        var n = s.entries.filter(function (e) { return E.effSets(e).length; }).length;
+        var sets = s.entries.reduce(function (a, e) { return a + E.effSets(e).length; }, 0);
+        h += '<button class="li" data-a="openSession" data-id="' + s.id + '"><span class="grow"><span class="n" style="display:block">' + esc(s.dayName) + '</span><span class="faint">' + fdw(s.date) + ' · ' + n + ' ejercicios · ' + sets + ' series</span></span>' + (s.deload ? '<span class="chip c-descarga plain">Descarga</span>' : '') + '<span class="faint">›</span></button>';
+      });
+      return h + '</div></div>';
+    }
+    var seen = {}; var items = [];
+    done.forEach(function (s) { s.entries.forEach(function (e) { if (!seen[e.exerciseId] && E.effSets(e).length) { seen[e.exerciseId] = 1; items.push({ id: e.exerciseId, date: s.date }); } }); });
+    h += '<div class="card list">';
+    items.forEach(function (it) {
+      var ex = exOf(it.id); var rec = E.records(it.id, sessionsArr(), ex, S.body);
+      h += '<button class="li" data-a="openExercise" data-id="' + it.id + '"><span class="grow"><span class="n" style="display:block">' + esc(ex.name) + '</span><span class="faint">' + esc(ex.group) + ' · última ' + fd(it.date) + '</span></span><span class="num" style="font-family:var(--f-display);font-weight:700;font-size:18px">' + (rec.e1rm ? kg(rec.e1rm.value) : '—') + '</span><span class="faint">e1RM ›</span></button>';
+    });
+    return h + '</div></div>';
+  }
+  function exerciseView(id) {
+    var ex = exOf(id); var arr = sessionsArr();
+    var pts = E.exerciseSeries(id, arr, ex, S.body);
+    var rec = E.records(id, arr, ex, S.body);
+    var h = top(ex.name, 'Historial') + '<div class="stack">';
+    h += '<div class="faint">' + esc(ex.group) + (ex.secondary && ex.secondary.length ? ' · secundarios: ' + esc(ex.secondary.join(', ')) : '') + ' · e1RM = carga' + (ex.bodyweight ? ' total (peso corporal + lastre)' : '') + ' × (1 + (reps + RIR) / 30)</div>';
+    h += '<section class="card"><div class="row"><h3 class="title grow">e1RM estimado</h3><span class="faint">mejor serie por sesión, kg</span></div>' + lineChart(pts.map(function (p) { return { x: p.date, y: p.e1rm }; }), 'ex' + id) + '</section>';
+    h += '<div class="recs"><div class="rec-tile"><div class="k">Mejor e1RM</div><div class="v">' + (rec.e1rm ? kg(rec.e1rm.value) : '—') + '</div><div class="faint">' + (rec.e1rm ? kg(rec.e1rm.kg) + '×' + rec.e1rm.reps + ' @' + rec.e1rm.rir + ' · ' + fd(rec.e1rm.date) : '') + '</div></div>' +
+      '<div class="rec-tile"><div class="k">Más ' + (ex.bodyweight ? 'lastre' : 'carga') + '</div><div class="v">' + (rec.heaviest ? kg(rec.heaviest.kg) : '—') + '</div><div class="faint">' + (rec.heaviest ? '×' + rec.heaviest.reps + ' · ' + fd(rec.heaviest.date) : '') + '</div></div>' +
+      '<div class="rec-tile"><div class="k">Más reps</div><div class="v">' + (rec.mostReps ? rec.mostReps.reps : '—') + '</div><div class="faint">' + (rec.mostReps ? 'con ' + kg(rec.mostReps.kg) + ' · ' + fd(rec.mostReps.date) : '') + '</div></div></div>';
+    h += '<section class="card"><h3 class="title" style="margin-bottom:6px">Sesiones</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Fecha</th><th>Series (kg×reps @RIR)</th><th>Recomendó</th></tr></thead><tbody>';
+    E.sortSessions(arr.filter(function (s) { return s.status === 'done'; })).reverse().forEach(function (s) {
+      s.entries.forEach(function (e) {
+        if (e.exerciseId !== id || !E.effSets(e).length) return;
+        var r = recFor(id, s.dayId, s); var key = E.slotKey(id, s.dayId); var ov = s.overrides && s.overrides[key];
+        h += '<tr><td>' + fd(s.date) + '<div class="faint">' + esc((dayOf(s.dayId) || { name: s.dayName }).name.split('·')[0]) + '</div></td><td>' + E.effSets(e).map(function (x) { return kg(x.kg) + '×' + x.reps + ' @' + x.rir; }).join('<br>') +
+          (e.pain != null ? '<div class="faint">Dolor ' + e.pain + '/10</div>' : '') + (e.note ? '<div class="faint">' + esc(e.note) + '</div>' : '') + '</td><td>' + (s.deload ? '<span class="chip c-descarga plain">Descarga</span>' : chip(r.action, r.kg, ex)) + (ov ? '<div class="faint">Anulada: ' + kg(ov.kg) + ' kg</div>' : '') + '</td></tr>';
+      });
+    });
+    h += '</tbody></table></div></section></div>';
+    return h;
+  }
+
+  function niceTicks(min, max, n) {
+    if (min === max) { min -= 5; max += 5; }
+    var span = max - min; var step = Math.pow(10, Math.floor(Math.log10(span / n)));
+    var err = span / n / step; if (err >= 7.5) step *= 10; else if (err >= 3.5) step *= 5; else if (err >= 1.5) step *= 2;
+    var lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step, t = [];
+    for (var v = lo; v <= hi + step / 2; v += step) t.push(Math.round(v * 100) / 100);
+    return t;
+  }
+  function lineChart(pts, id) {
+    if (pts.length < 2) return '<p class="faint">' + (pts.length ? 'Un punto: ' + kg(pts[0].y) + ' kg (' + fd(pts[0].x) + '). La línea aparece con la segunda sesión.' : 'Sin datos todavía.') + '</p>';
+    var W = 340, H = 170, L = 38, R = 10, T = 10, B = 24;
+    var ys = pts.map(function (p) { return p.y; });
+    var ticks = niceTicks(Math.min.apply(null, ys), Math.max.apply(null, ys), 4);
+    var y0 = ticks[0], y1 = ticks[ticks.length - 1];
+    var d0 = E.parseDate(pts[0].x).getTime(), d1 = E.parseDate(pts[pts.length - 1].x).getTime();
+    function X(p) { return L + (d1 === d0 ? (W - L - R) / 2 : (E.parseDate(p.x).getTime() - d0) / (d1 - d0) * (W - L - R)); }
+    function Y(v) { return T + (1 - (v - y0) / (y1 - y0)) * (H - T - B); }
+    var s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Evolución">';
+    ticks.forEach(function (t) { s += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (L - 6) + '" y="' + (Y(t) + 4) + '" text-anchor="end">' + kg(t) + '</text>'; });
+    var path = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p).toFixed(1) + ' ' + Y(p.y).toFixed(1); }).join(' ');
+    s += '<path class="area" d="' + path + ' L' + X(pts[pts.length - 1]).toFixed(1) + ' ' + (H - B) + ' L' + X(pts[0]).toFixed(1) + ' ' + (H - B) + ' Z"/>';
+    s += '<path class="ln" d="' + path + '"/>';
+    s += '<text x="' + L + '" y="' + (H - 6) + '">' + fd(pts[0].x) + '</text><text x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end">' + fd(pts[pts.length - 1].x) + '</text>';
+    pts.forEach(function (p, i) {
+      var tip = fd(p.x) + ': ' + kg(p.y) + ' kg';
+      s += '<circle class="pt' + (i === pts.length - 1 ? ' on' : '') + '" cx="' + X(p).toFixed(1) + '" cy="' + Y(p.y).toFixed(1) + '" r="4"/>';
+      s += '<circle class="hit" cx="' + X(p).toFixed(1) + '" cy="' + Y(p.y).toFixed(1) + '" r="14" data-tip="' + esc(tip) + '" data-chart="' + id + '"/>';
+    });
+    s += '</svg>';
+    var last = pts[pts.length - 1];
+    return s + '<div class="tip" id="tip-' + id + '" aria-live="polite">' + esc(S.tipText[id] || ('Última: ' + fd(last.x) + ' · ' + kg(last.y) + ' kg. Toca un punto para ver su valor.')) + '</div>';
+  }
+
+  /* ---------- Volumen ---------- */
+  function volView() {
+    var st = settings(); var cur = curWeek(); var wk = Math.min(S.volWeek || cur, cur);
+    var v = E.weekVolume(wk, sessionsArr().filter(function (s) { return s.status === 'done' || s.status === 'open'; }), S.lib, S.weeks);
+    var rg = E.weekRange(wk, sessionsArr(), S.weeks);
+    var h = top('Volumen semanal') + '<div class="stack">';
+    h += '<div class="row"><button class="btn sm" data-a="volWeek" data-v="-1" aria-label="Semana anterior"' + (wk <= 1 ? ' disabled' : '') + '>‹</button><div class="grow" style="text-align:center"><div class="title">Semana ' + E.blockWeekN(wk, st) + ' del bloque' + (E.isDeloadN(wk, st) ? ' · descarga' : '') + '</div><div class="faint">' + (rg.first ? fd(rg.first) + (rg.last !== rg.first ? ' – ' + fd(rg.last) : '') : 'sin sesiones') + (wk === cur ? ' · en curso' : ' · cerrada') + '</div></div><button class="btn sm" data-a="volWeek" data-v="1" aria-label="Semana siguiente"' + (wk >= cur ? ' disabled' : '') + '>›</button></div>';
+    var withT = E.GROUPS.filter(function (g) { return st.targets[g]; });
+    var without = E.GROUPS.filter(function (g) { return !st.targets[g] && v[g]; });
+    var scale = Math.max(24, Math.max.apply(null, E.GROUPS.map(function (g) { return v[g] || 0; }).concat(withT.map(function (g) { return st.targets[g][1]; }))) + 2);
+    function rowH(g) {
+      var val = v[g] || 0; var t = st.targets[g];
+      var pill = !t ? '<span class="pill p-none">sin objetivo</span>' : val < t[0] ? '<span class="pill p-low">Bajo</span>' : val > t[1] ? '<span class="pill p-high">Alto</span>' : '<span class="pill p-ok">En rango</span>';
+      var band = t ? '<span class="band" style="left:' + (t[0] / scale * 100) + '%;width:' + ((t[1] - t[0]) / scale * 100) + '%"></span>' : '';
+      return '<div class="vol"><span class="g">' + esc(g) + (t ? ' <span class="faint">objetivo ' + t[0] + '–' + t[1] + '</span>' : '') + '</span><span class="track">' + band + '<span class="bar" style="width:' + (val / scale * 100) + '%"></span></span><span class="v">' + E.fmtKg(val) + '</span>' + pill + '</div>';
+    }
+    h += '<section class="card">' + withT.map(rowH).join('') + '</section>';
+    if (without.length) h += '<h2 class="sec">Sin objetivo</h2><section class="card">' + without.map(rowH).join('') + '</section>';
+    h += '<p class="faint">Series efectivas. Grupo principal = 1 serie, secundarios = 0,5. La franja verde es el objetivo; cámbialo en Ajustes.</p></div>';
+    return h;
+  }
+
+  /* ---------- Carrera y peso ---------- */
+  function runView() {
+    var st = settings(); var wk = S.runWeek || E.weekKey(today());
+    var r = (S.runs.weeks || {})[wk] || {};
+    var lr = r.longRun ? String(r.longRun).split('T') : ['', ''];
+    var h = top('Carrera y peso') + '<div class="stack">';
+    h += '<h2 class="sec">Carrera semanal</h2><section class="card stack">';
+    h += '<div class="row"><button class="btn sm" data-a="runWeek" data-v="-7" aria-label="Semana anterior">‹</button><div class="grow" style="text-align:center"><div class="title">' + weekLabel(wk) + '</div>' + (E.isPeakWeek(wk, S.runs, st) ? '<span class="chip c-fatiga">Semana pico</span>' : '') + '</div><button class="btn sm" data-a="runWeek" data-v="7" aria-label="Semana siguiente">›</button></div>';
+    h += '<div class="grid3"><div class="field"><label for="r-km">Km totales</label><input id="r-km" inputmode="decimal" value="' + (r.km != null ? String(r.km).replace('.', ',') : '') + '"></div>' +
+      '<div class="field"><label for="r-lr">Tirada larga</label><input id="r-lr" type="date" min="' + wk + '" max="' + E.addDays(wk, 6) + '" value="' + lr[0] + '"></div>' +
+      '<div class="field"><label for="r-lt">Hora</label><input id="r-lt" type="time" value="' + (lr[1] || st.longRunDefaultTime) + '"></div></div>';
+    h += '<button class="btn primary" data-a="saveRun" data-v="' + wk + '">Guardar semana</button>';
+    h += '<p class="faint" style="margin:0">Las sesiones con ejercicios de pierna en las ' + st.fatigueHours + ' h siguientes a la tirada larga, o en semana pico (≥ ' + Math.round(st.peakKmFactor * 100) + ' % de la media de las ' + st.peakLookbackWeeks + ' anteriores), marcan una bajada como fatiga.</p></section>';
+    var weeks = Object.keys(S.runs.weeks || {}).filter(function (k) { return +S.runs.weeks[k].km > 0; }).sort().reverse().slice(0, 12);
+    if (weeks.length) {
+      var mx = Math.max.apply(null, weeks.map(function (k) { return +S.runs.weeks[k].km; }));
+      h += '<section class="card">' + weeks.map(function (k) {
+        var x = S.runs.weeks[k]; var pk = E.isPeakWeek(k, S.runs, st);
+        return '<div class="kmrow"><span>' + fd(k) + (x.longRun ? '<div class="faint">larga ' + DIAS[E.parseDate(String(x.longRun).split('T')[0]).getDay()] + '</div>' : '') + '</span><span><div class="bar' + (pk ? ' peak' : '') + '" style="width:' + (x.km / mx * 100) + '%"></div></span><span class="num" style="text-align:right;font-weight:700">' + kg(x.km) + (pk ? '<div class="faint">pico</div>' : '') + '</span></div>';
+      }).join('') + '</section>';
+    }
+    h += '<h2 class="sec">Peso corporal</h2><section class="card stack">';
+    h += '<div class="grid3"><div class="field"><label for="b-d">Fecha</label><input id="b-d" type="date" value="' + today() + '"></div><div class="field"><label for="b-k">Kg</label><input id="b-k" inputmode="decimal" placeholder="79"></div><div class="field"><label>&nbsp;</label><button class="btn primary" data-a="addBody">Añadir</button></div></div>';
+    var be = (S.body.entries || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    h += lineChart(be.map(function (e) { return { x: e.date, y: +e.kg }; }), 'bw');
+    h += '<div class="list">' + be.slice().reverse().slice(0, 10).map(function (e) {
+      return '<div class="li"><span class="grow">' + fdw(e.date) + '</span><span class="num" style="font-weight:700">' + kg(e.kg) + ' kg</span><button class="link" data-a="delBody" data-v="' + e.date + '">Borrar</button></div>';
+    }).join('') + '</div><p class="faint" style="margin:0">Las dominadas usan el último peso anterior a la sesión.</p></section></div>';
+    return h;
+  }
+
+  /* ---------- Ajustes ---------- */
+  var RULES = [
+    ['dropRepsPct', 'Bajada si la 1ª serie queda bajo el mínimo (%)'],
+    ['dropRirPct', 'Bajada si falla solo por RIR (%)'],
+    ['rirDropPoints', 'Puntos de RIR bajo el objetivo que cuentan como fallo'],
+    ['strikesToDrop', 'Sesiones seguidas con fallo para bajar'],
+    ['graceE1rmPct', 'Tras subir: caída de e1RM que cuenta como fallo (%)'],
+    ['stallSessions', 'Sesiones sin mejorar = estancamiento'],
+    ['painThreshold', 'Dolor que bloquea la progresión (≥)'],
+    ['calibrationDays', 'Días sin hacerlo para recalibrar (más de)'],
+    ['fatigueHours', 'Ventana tras la tirada larga (h)'],
+    ['peakKmFactor', 'Semana pico: km ≥ media anterior ×'],
+    ['peakLookbackWeeks', 'Semanas para la media de km'],
+    ['worsenPct', 'Empeora si el e1RM cae (%)'],
+    ['worsenCount', 'Ejercicios del mismo grupo para proponer descarga'],
+    ['deloadRirMin', 'RIR mínimo en descarga'],
+    ['incPct', 'Subida normal (% de la carga)'],
+    ['incPctHighRir', 'Subida con RIR alto (% de la carga)'],
+    ['highRirMargin', 'Puntos de RIR sobre el objetivo para la subida alta']
+  ];
+  function settingsView() {
+    var st = settings();
+    var h = top('Ajustes') + '<div class="stack">';
+    var cur = curWeek(); var nd = nextDeload(st); var closes = E.closesOf(S.weeks);
+    h += '<h2 class="sec">Bloque y semanas</h2><section class="card stack"><div class="grid2"><div class="field"><label for="st-bw">Semana del bloque en curso</label><input id="st-bw" inputmode="numeric" value="' + E.blockWeekN(cur, st) + '" data-c="setBlockWeek"></div><div class="field"><label for="st-bl">Semanas por bloque</label><input id="st-bl" inputmode="numeric" value="' + st.blockLength + '" data-c="setBlockLen"></div></div>';
+    h += '<div class="faint">La semana avanza cuando pulsas "Cerrar semana". La última de cada bloque es de descarga' + (nd === cur ? ': es esta.' : ': dentro de ' + (nd - cur) + (nd - cur === 1 ? ' semana.' : ' semanas.')) + '</div>';
+    var manual = (st.manualDeloadWeeks || []).map(Number).filter(function (w) { return w >= cur; });
+    if (manual.length) h += '<div class="faint">Descargas añadidas: ' + manual.map(function (w) { return 'semana ' + E.blockWeekN(w, st) + (w === cur ? ' (actual)' : '') + ' <button class="link" data-a="unmarkDeload" data-v="' + w + '">quitar</button>'; }).join(' · ') + '</div>';
+    if (closes.length) { var lc = closes[closes.length - 1]; h += '<div><button class="link" data-a="reopenWeek">Reabrir la semana ' + E.blockWeekN(cur - 1, st) + ' (cerrada el ' + fdw(lc.date) + ')</button></div>'; }
+    h += '</section>';
+    h += '<h2 class="sec">Rutina y ejercicios</h2><section class="card list"><button class="li" data-a="route" data-v="routine"><span class="grow n">Rutina</span><span class="faint">' + (S.routine.days || []).length + ' días ›</span></button><button class="li" data-a="route" data-v="library"><span class="grow n">Biblioteca de ejercicios</span><span class="faint">' + Object.keys(S.lib).filter(function (k) { return !S.lib[k].archived; }).length + ' ›</span></button></section>';
+    h += '<h2 class="sec">Reglas de progresión</h2><section class="card">' + RULES.map(function (r) {
+      return '<div class="settings-row"><label for="rule-' + r[0] + '" class="small">' + r[1] + '</label><input id="rule-' + r[0] + '" inputmode="decimal" value="' + String(st[r[0]]).replace('.', ',') + '" data-c="rule" data-f="' + r[0] + '"></div>';
+    }).join('') + '<div class="settings-row"><label for="rule-lrt" class="small">Hora por defecto de la tirada larga</label><input id="rule-lrt" type="time" value="' + st.longRunDefaultTime + '" data-c="ruleTime"></div><div style="padding-top:8px"><button class="link" data-a="resetRules">Restaurar valores por defecto</button></div></section>';
+    h += '<h2 class="sec">Objetivo de series por semana</h2><section class="card">' + E.GROUPS.map(function (g) {
+      var t = st.targets[g] || ['', ''];
+      return '<div class="settings-row" style="grid-template-columns:minmax(0,1fr) 64px 64px"><span class="small">' + esc(g) + '</span><input aria-label="Mínimo ' + esc(g) + '" inputmode="numeric" value="' + t[0] + '" data-c="target" data-g="' + esc(g) + '" data-f="0" placeholder="—"><input aria-label="Máximo ' + esc(g) + '" inputmode="numeric" value="' + t[1] + '" data-c="target" data-g="' + esc(g) + '" data-f="1" placeholder="—"></div>';
+    }).join('') + '<p class="faint">Vacío = sin objetivo, solo se cuenta.</p></section>';
+    h += '<h2 class="sec">Datos</h2><section class="card stack"><div class="faint">' + sessionsArr().length + ' sesiones · esquema v' + (S.meta ? S.meta.schemaVersion : E.SCHEMA_VERSION) + '. Guardado en tu cuenta de Claude; la exportación es tu copia de seguridad.</div>';
+    h += '<div class="btns"><button class="btn" data-a="exportJson">Exportar JSON</button><button class="btn" data-a="exportCsv">Exportar CSV</button></div>';
+    h += '<div class="btns"><label class="btn">Importar JSON<input type="file" accept=".json,application/json" data-c="importJson" hidden></label><label class="btn">Importar CSV<input type="file" accept=".csv,text/csv,text/plain" data-c="importCsv" hidden></label></div>';
+    h += '<p class="faint" style="margin:0">JSON: copia completa (reemplaza todo al importar). CSV: una fila por serie (fecha;dia;ejercicio;serie;kg;reps;rir;efectiva;dolor;nota); al importar se añaden las sesiones.</p></section>';
+    h += '</div>';
+    return h;
+  }
+  function nextDeload(st) {
+    var cur = curWeek();
+    for (var i = 0; i < 60; i++) if (E.isDeloadN(cur + i, st)) return cur + i;
+    return cur;
+  }
+
+  function routineView() {
+    var h = top('Rutina', 'Ajustes') + '<div class="stack">';
+    (S.routine.days || []).forEach(function (d, di) {
+      h += '<section class="card stack" style="gap:8px"><div class="field"><label for="dn' + di + '">Nombre del día</label><input id="dn' + di + '" value="' + esc(d.name) + '" data-c="dayName" data-i="' + di + '"></div><div class="list">';
+      (d.slots || []).forEach(function (sl, si) {
+        var ex = exOf(sl.exerciseId);
+        h += '<div class="li"><button class="link grow" style="text-align:left;color:var(--ink);min-width:0" data-a="slotSwap" data-i="' + di + '" data-j="' + si + '"><span class="n" style="display:block">' + esc(ex.name) + '</span><span class="faint">' + ex.repMin + '–' + ex.repMax + ' · RIR ' + ex.rir + '</span></button>' +
+          '<span class="row" style="gap:4px;flex:none"><button class="btn sm" data-a="slotSets" data-i="' + di + '" data-j="' + si + '" data-v="-1" aria-label="Menos series">−</button><span class="num" style="min-width:3.2em;text-align:center">' + sl.sets + ' series</span><button class="btn sm" data-a="slotSets" data-i="' + di + '" data-j="' + si + '" data-v="1" aria-label="Más series">+</button>' +
+          '<button class="btn sm" data-a="slotMove" data-i="' + di + '" data-j="' + si + '" aria-label="Subir">↑</button><button class="btn sm danger" data-a="slotDel" data-i="' + di + '" data-j="' + si + '" aria-label="Quitar">✕</button></span></div>';
+      });
+      h += '</div><div class="btns"><button class="btn sm" data-a="slotAdd" data-i="' + di + '">+ Ejercicio</button><button class="btn sm danger" data-a="dayDel" data-i="' + di + '">Borrar día</button></div></section>';
+    });
+    h += '<button class="btn block" data-a="dayAdd">+ Añadir día</button><p class="faint">Toca un ejercicio para cambiarlo. El historial de cada ejercicio se conserva.</p></div>';
+    return h;
+  }
+  function libraryView() {
+    var h = top('Biblioteca', 'Ajustes') + '<div class="stack"><input class="search" type="search" placeholder="Buscar ejercicio" value="' + esc(S.libSearch) + '" data-i="libSearch"><button class="btn primary block" data-a="exNew">+ Crear ejercicio</button><div id="libList">' + libList() + '</div></div>';
+    return h;
+  }
+  function libList() {
+    var q = S.libSearch.toLowerCase();
+    var ids = Object.keys(S.lib).filter(function (k) { return S.lib[k].name.toLowerCase().indexOf(q) >= 0; });
+    var h = '';
+    E.GROUPS.concat(['']).forEach(function (g) {
+      var xs = ids.filter(function (k) { return (S.lib[k].group || '') === g; }).sort(function (a, b) { return S.lib[a].name.localeCompare(S.lib[b].name); });
+      if (!xs.length) return;
+      h += '<div class="grp">' + esc(g || 'Sin grupo') + '</div><div class="card list" style="padding-block:2px">' + xs.map(function (k) {
+        var x = S.lib[k];
+        return '<button class="li" data-a="exEdit" data-id="' + k + '"><span class="grow"><span class="n" style="display:block' + (x.archived ? ';color:var(--ink-3)' : '') + '">' + esc(x.name) + (x.archived ? ' (archivado)' : '') + '</span><span class="faint">' + esc(x.equipment || '') + ' · ' + x.repMin + '–' + x.repMax + ' · RIR ' + x.rir + ' · +' + kg(x.inc) + '</span></span><span class="faint">›</span></button>';
+      }).join('') + '</div>';
+    });
+    return h || '<div class="empty">Sin resultados.</div>';
+  }
+  function exEditView(id) {
+    var x = id && S.lib[id] ? S.lib[id] : { id: '', name: '', equipment: '', group: '', secondary: [], repMin: 8, repMax: 12, rir: 2, inc: 0.5, sets: 3, bodyweight: false, unilateral: false, archived: false };
+    var h = top(id ? 'Editar ejercicio' : 'Nuevo ejercicio', S.route.backTo === 'session' ? 'Sesión' : 'Biblioteca') + '<div class="stack"><section class="card stack">';
+    h += '<div class="field"><label for="x-name">Nombre</label><input id="x-name" value="' + esc(x.name) + '"></div>';
+    h += '<div class="grid2"><div class="field"><label for="x-eq">Material</label><select id="x-eq">' + (x.equipment ? '' : '<option value="" selected>Elige material…</option>') + ['Barra', 'Mancuernas', 'Polea', 'Peso corporal', 'Otro'].map(function (o) { return '<option' + (x.equipment === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></div>';
+    h += '<div class="field"><label for="x-g">Grupo principal</label><select id="x-g">' + (x.group ? '' : '<option value="" selected>Elige grupo…</option>') + E.GROUPS.map(function (g) { return '<option' + (x.group === g ? ' selected' : '') + '>' + g + '</option>'; }).join('') + '</select></div></div>';
+    h += '<div class="field"><label>Grupos secundarios (cuentan 0,5 series)</label><div class="checks">' + E.GROUPS.map(function (g) { return '<label><input type="checkbox" name="x-sec" value="' + g + '"' + ((x.secondary || []).indexOf(g) >= 0 ? ' checked' : '') + '>' + g + '</label>'; }).join('') + '</div></div>';
+    h += '<div class="grid3"><div class="field"><label for="x-min">Reps mín.</label><input id="x-min" inputmode="numeric" value="' + x.repMin + '"></div><div class="field"><label for="x-max">Reps máx.</label><input id="x-max" inputmode="numeric" value="' + x.repMax + '"></div><div class="field"><label for="x-rir">RIR objetivo</label><input id="x-rir" inputmode="numeric" value="' + x.rir + '"></div></div>';
+    h += '<div class="grid3"><div class="field"><label for="x-inc">Escalón mínimo del material (kg)</label><input id="x-inc" inputmode="decimal" value="' + String(x.inc).replace('.', ',') + '"></div><div class="field"><label for="x-sets">Series por defecto</label><input id="x-sets" inputmode="numeric" value="' + x.sets + '"></div><div class="field"><label>&nbsp;</label></div></div>';
+    h += '<div class="checks"><label><input type="checkbox" id="x-bw"' + (x.bodyweight ? ' checked' : '') + '>Peso corporal + lastre</label><label><input type="checkbox" id="x-uni"' + (x.unilateral ? ' checked' : '') + '>Unilateral</label>' + (id ? '<label><input type="checkbox" id="x-arch"' + (x.archived ? ' checked' : '') + '>Archivado</label>' : '') + '</div>';
+    h += '<button class="btn primary" data-a="exSave" data-id="' + esc(id || '') + '">Guardar</button></section>';
+    if (id) h += '<p class="faint">Los cambios de rango, RIR e incremento se aplican al calcular las próximas recomendaciones. Archivar lo oculta del selector sin borrar su historial.</p>';
+    return h + '</div>';
+  }
+
+  /* ---------- hojas: selector de ejercicio y confirmación ---------- */
+  function sheetHtml() {
+    if (!S.sheet) return '';
+    var sh = S.sheet;
+    var h = '<div class="sheet-bg" data-a="closeSheet"><div class="sheet" role="dialog" aria-modal="true" data-stop="1"><div class="row"><h2 class="grow">' + esc(sh.title) + '</h2><button class="link" data-a="closeSheet">Cerrar</button></div>';
+    if (sh.mode === 'swap') h += '<div class="seg" role="group"><button aria-pressed="' + (!sh.persist) + '" data-a="swapPersist" data-v="0">Solo hoy</button><button aria-pressed="' + (!!sh.persist) + '" data-a="swapPersist" data-v="1">Guardar en la rutina</button></div>';
+    h += '<input class="search" type="search" placeholder="Buscar" value="' + esc(S.exSearch) + '" data-i="exSearch" id="exSearch">';
+    h += '<button class="btn" data-a="exNewFromSheet">+ Crear ejercicio nuevo</button><div id="pickList">' + pickList() + '</div></div></div>';
+    return h;
+  }
+  function pickList() {
+    var q = S.exSearch.toLowerCase(); var h = '';
+    E.GROUPS.forEach(function (g) {
+      var xs = Object.keys(S.lib).filter(function (k) { var x = S.lib[k]; return !x.archived && x.group === g && x.name.toLowerCase().indexOf(q) >= 0; }).sort(function (a, b) { return S.lib[a].name.localeCompare(S.lib[b].name); });
+      if (!xs.length) return;
+      h += '<div class="grp">' + esc(g) + '</div><div class="card list" style="padding-block:2px">' + xs.map(function (k) {
+        return '<button class="li" data-a="pick" data-id="' + k + '"><span class="grow n">' + esc(S.lib[k].name) + '</span><span class="faint">' + esc(S.lib[k].equipment || '') + '</span></button>';
+      }).join('') + '</div>';
+    });
+    return h || '<div class="empty">Sin resultados. Créalo con el botón de arriba.</div>';
+  }
+  function confirmHtml() {
+    if (!S.confirm) return '';
+    return '<div class="sheet-bg"><div class="sheet" role="alertdialog" aria-modal="true"><h2>' + esc(S.confirm.title) + '</h2><p class="muted" style="margin:0">' + esc(S.confirm.text) + '</p><div class="btns"><button class="btn ' + (S.confirm.danger ? 'danger' : 'primary') + '" data-a="confirmYes">' + esc(S.confirm.yes) + '</button><button class="btn" data-a="confirmNo">Cancelar</button></div></div></div>';
+  }
+  function ask(title, text, yes, fn, danger) { S.confirm = { title: title, text: text, yes: yes, fn: fn, danger: danger }; render(); }
+  var toastT;
+  function toast(t) { S.toast = t; clearTimeout(toastT); render(); toastT = setTimeout(function () { S.toast = null; render(); }, 3200); }
+
+  /* ================= acciones ================= */
+  function curSession() { return S.route && (S.route.name === 'session' || S.route.name === 'summary') ? S.sessions[S.route.id] : null; }
+  function go(route) { S.route = route; S.editSet = null; S.overrideOpen = null; render(); }
+
+  var A = {
+    tab: function (el) { S.tab = el.dataset.v; lsSet('fz-tab', S.tab); S.route = null; render(); },
+    back: function () {
+      var r = S.route;
+      if (r && r.name === 'exEdit' && r.backTo === 'session') { go({ name: 'session', id: r.sessionId }); return; }
+      if (r && r.name === 'exEdit') { go({ name: 'library' }); return; }
+      if (r && (r.name === 'routine' || r.name === 'library')) { S.tab = 'set'; }
+      if (r && r.name === 'session' && S.sessions[r.id] && S.sessions[r.id].status === 'done') { S.tab = 'hist'; S.histMode = 'ses'; }
+      if (r && (r.name === 'summary' || r.name === 'plan')) S.tab = 'train';
+      go(null);
+    },
+    route: function (el) { go({ name: el.dataset.v }); },
+    retry: function () { retryPending(); },
+    start: function (el) {
+      var d = dayOf(el.dataset.id); if (!d) return;
+      var open = openSession();
+      if (open) {
+        var nSets = open.entries.reduce(function (a, e) { return a + e.sets.length; }, 0);
+        var go2 = function () { delete S.sessions[open.id]; delete S.drafts[open.id]; saveDrafts(); remove('sessions/' + open.id); A.start(el); };
+        if (!nSets) { go2(); return; }
+        ask('Tienes una sesión sin terminar', open.dayName + ' (' + fdw(open.date) + ') tiene ' + nSets + ' series guardadas. Termínala desde "Continuar", o descártala para empezar ' + d.name + '.', 'Descartar y empezar', go2, true);
+        return;
+      }
+      var t = today(); var now = Date.now();
+      var s = { id: uid('s'), dayId: d.id, dayName: d.name, date: t, startedAt: now, finishedAt: null, status: 'open', deload: E.isDeloadN(curWeek(), settings()), note: '', overrides: {},
+        entries: (d.slots || []).map(function (sl) { return { slotId: sl.id, exerciseId: sl.exerciseId, swappedFrom: null, sets: [], pain: null, note: '' }; }) };
+      saveSession(s); go({ name: 'session', id: s.id });
+    },
+    openSession: function (el) { go({ name: 'session', id: el.dataset.id }); },
+    openSummary: function (el) { go({ name: 'summary', id: el.dataset.id }); },
+    openExercise: function (el) { go({ name: 'exercise', id: el.dataset.id }); },
+    toggleEff: function (el) {
+      var row = el.closest('.set'); var r = rowRef(row); if (!r) return;
+      r.row.eff = r.row.eff === false; if (r.kind === 'd') saveDrafts(); render();
+    },
+    saveSet: function (el) {
+      var rowEl = el.closest('.set'); var r = rowRef(rowEl); if (!r) return;
+      readRow(rowEl, r.row);
+      var s = clone(S.sessions[S.route.id]); var e = s.entries[r.i]; var ex = exOf(e.exerciseId);
+      var kgv = num(r.row.kg), reps = num(r.row.reps), rir = r.row.rir === '' || r.row.rir == null ? null : +r.row.rir;
+      if (!(kgv >= 0) || (kgv === 0 && !ex.bodyweight)) return toast('Pon la carga en kg.');
+      if (!(reps >= 0) || reps % 1) return toast('Pon las repeticiones.');
+      if (r.row.eff !== false && rir === null) return toast('El RIR es obligatorio en las series efectivas.');
+      var set = { kg: E.round2(kgv), reps: reps, rir: rir, eff: r.row.eff !== false, t: Date.now() };
+      if (r.kind === 'd') {
+        e.sets.push(set);
+        var dk = r.i + ':' + e.exerciseId; S.drafts[s.id][dk].splice(r.j, 1);
+        // la siguiente serie hereda carga si cambiaste la de esta
+        var rest = S.drafts[s.id][dk]; if (rest[0] && r.j === 0 && String(rest[0].kg) !== String(set.kg) && r.row.kgTouched) rest.forEach(function (q) { q.kg = set.kg; });
+        saveDrafts();
+      } else { e.sets[r.j] = set; S.editSet = null; S.editRow = null; }
+      if (s.status === 'done') recomputeRecs(s);
+      saveSession(s); render();
+    },
+    editSet: function (el) { S.editSet = { s: S.route.id, i: +el.dataset.i, j: +el.dataset.j }; S.editRow = null; render(); },
+    cancelEdit: function () { S.editSet = null; S.editRow = null; render(); },
+    delSet: function (el) {
+      var s = clone(S.sessions[S.route.id]); s.entries[+el.dataset.i].sets.splice(+el.dataset.j, 1);
+      S.editSet = null; S.editRow = null;
+      if (s.status === 'done') recomputeRecs(s);
+      else { var dk = el.dataset.i + ':' + s.entries[+el.dataset.i].exerciseId; if (S.drafts[s.id]) delete S.drafts[s.id][dk]; saveDrafts(); }
+      saveSession(s); render();
+    },
+    addSet: function (el) {
+      var s = S.sessions[S.route.id]; var i = +el.dataset.i; var e = s.entries[i];
+      if (s.status === 'done') {
+        var s2 = clone(s); var lastS = s2.entries[i].sets[s2.entries[i].sets.length - 1] || { kg: '', reps: '', rir: '' };
+        s2.entries[i].sets.push({ kg: lastS.kg, reps: lastS.reps, rir: lastS.rir, eff: true, t: Date.now() });
+        S.editSet = { s: s.id, i: i, j: s2.entries[i].sets.length - 1 }; saveSession(s2); render(); return;
+      }
+      var rows = draftsOf(s, i); var src = rows[rows.length - 1] || e.sets[e.sets.length - 1] || { kg: '', reps: '', rir: '' };
+      rows.push({ kg: src.kg, reps: src.reps, rir: src.rir == null ? '' : src.rir, eff: true }); saveDrafts(); render();
+    },
+    pain: function (el) {
+      var s = clone(S.sessions[S.route.id]); var e = s.entries[+el.dataset.i]; var v = +el.dataset.v;
+      e.pain = e.pain === v ? null : v; if (s.status === 'done') recomputeRecs(s); saveSession(s); render();
+    },
+    swap: function (el) {
+      var s = S.sessions[S.route.id]; var i = +el.dataset.i;
+      if (s.entries[i].sets.length) return toast('Borra antes las series guardadas de este ejercicio.');
+      S.exSearch = ''; S.sheet = { mode: 'swap', i: i, persist: false, title: 'Cambiar ' + exOf(s.entries[i].exerciseId).name }; render();
+    },
+    swapPersist: function (el) { S.sheet.persist = el.dataset.v === '1'; render(); },
+    addEntry: function () { S.exSearch = ''; S.sheet = { mode: 'add', title: 'Añadir ejercicio' }; render(); },
+    removeEntry: function (el) { var s = clone(S.sessions[S.route.id]); s.entries.splice(+el.dataset.i, 1); delete S.drafts[s.id]; saveDrafts(); saveSession(s); render(); },
+    pick: function (el) {
+      var id = el.dataset.id; var sh = S.sheet; S.sheet = null;
+      if (sh.mode === 'slot') { var d = S.routine.days[sh.di]; if (sh.sj == null) d.slots.push({ id: d.id + '-' + uid(''), exerciseId: id, sets: exOf(id).sets || 3 }); else d.slots[sh.sj].exerciseId = id; saveRoutine(); render(); return; }
+      var s = clone(S.sessions[S.route.id]);
+      if (sh.mode === 'add') { s.entries.push({ slotId: null, exerciseId: id, swappedFrom: null, sets: [], pain: null, note: '' }); }
+      else {
+        var e = s.entries[sh.i]; var orig = e.swappedFrom || e.exerciseId;
+        if (sh.persist && e.slotId) {
+          S.routine.days.forEach(function (d) { (d.slots || []).forEach(function (sl) { if (sl.id === e.slotId) sl.exerciseId = id; }); });
+          saveRoutine(); e.exerciseId = id; e.swappedFrom = null;
+        } else { e.exerciseId = id; e.swappedFrom = orig === id ? null : orig; }
+      }
+      saveSession(s); toast(sh.mode === 'add' ? 'Ejercicio añadido.' : (sh.persist ? 'Cambiado también en la rutina.' : 'Cambiado solo para hoy.'));
+    },
+    closeSheet: function (el, ev) { if (ev.target.closest('[data-stop]') && !el.classList.contains('link')) return; S.sheet = null; render(); },
+    exNewFromSheet: function () { var sh = S.sheet; S.sheet = null; go({ name: 'exEdit', id: null, backTo: S.route && S.route.name === 'session' ? 'session' : 'library', sessionId: S.route && S.route.id, pendingSheet: sh }); },
+    finish: function () {
+      var s = clone(S.sessions[S.route.id]);
+      var any = s.entries.some(function (e) { return E.effSets(e).length; });
+      if (!any) return toast('Guarda al menos una serie antes de terminar.');
+      var unsaved = Object.keys(S.drafts[s.id] || {}).reduce(function (a, k) { return a + S.drafts[s.id][k].length; }, 0);
+      var doit = function () {
+        s.status = 'done'; s.finishedAt = Date.now();
+        S.sessions[s.id] = s; recomputeRecs(s); delete S.drafts[s.id]; saveDrafts();
+        saveSession(s); go({ name: 'summary', id: s.id });
+      };
+      if (unsaved) ask('¿Terminar la sesión?', 'Quedan ' + unsaved + ' series sin guardar (sin ✓). No se registrarán.', 'Terminar', doit); else doit();
+    },
+    discard: function () {
+      var s = S.sessions[S.route.id];
+      ask(s.status === 'open' ? '¿Descartar la sesión?' : '¿Borrar la sesión?', 'Se borran sus ' + s.entries.reduce(function (a, e) { return a + e.sets.length; }, 0) + ' series. No se puede deshacer.', 'Borrar', function () {
+        delete S.sessions[s.id]; delete S.drafts[s.id]; saveDrafts(); remove('sessions/' + s.id); S.tab = s.status === 'open' ? 'train' : 'hist'; go(null);
+      }, true);
+    },
+    confirmYes: function () { var f = S.confirm.fn; S.confirm = null; f(); render(); },
+    confirmNo: function () { S.confirm = null; render(); },
+    openOverride: function (el) { S.overrideOpen = el.dataset.k; render(); },
+    cancelOverride: function () { S.overrideOpen = null; render(); },
+    saveOverride: function (el) {
+      var key = el.dataset.k; var s = clone(curSession());
+      var k = num(document.getElementById('ov-k').value);
+      if (!(k >= 0)) return toast('Pon una carga válida.');
+      var e = s.entries[+el.dataset.i]; var r = recFor(e.exerciseId, s.dayId, s);
+      s.overrides = s.overrides || {};
+      s.overrides[key] = { action: document.getElementById('ov-a').value, kg: E.round2(k), note: document.getElementById('ov-n').value.trim(), recAction: r.action, recKg: r.kg, at: Date.now() };
+      S.overrideOpen = null; saveSession(s); toast('Anulación guardada. Se usará como carga de la próxima sesión.');
+    },
+    clearOverride: function (el) { var s = clone(curSession()); delete s.overrides[el.dataset.k]; saveSession(s); render(); },
+    markDeload: function (el) { var n = +el.dataset.v; var st = S.meta.settings = settings(); st.manualDeloadWeeks = (st.manualDeloadWeeks || []).map(Number).concat([n]); saveMeta(); toast('Semana ' + E.blockWeekN(n, st) + ' marcada como descarga.'); },
+    unmarkDeload: function (el) { var n = +el.dataset.v; var st = S.meta.settings = settings(); st.manualDeloadWeeks = (st.manualDeloadWeeks || []).map(Number).filter(function (w) { return w !== n; }); saveMeta(); render(); },
+    closeWeek: function () {
+      if (openSession()) return toast('Termina o descarta la sesión en curso antes de cerrar la semana.');
+      var st = settings(); var n = curWeek(); var days = S.routine.days || [];
+      var doneIds = {}; sessionsArr().forEach(function (s) { if (s.status === 'done' && sWeek(s) === n) doneIds[s.dayId] = 1; });
+      var nDone = days.filter(function (d) { return doneIds[d.id]; }).length;
+      var nxt = 'Pasas a la semana ' + E.blockWeekN(n + 1, st) + ' del bloque' + (E.isDeloadN(n + 1, st) ? ', que es de descarga' : '') + '.';
+      ask('¿Cerrar la semana ' + E.blockWeekN(n, st) + '?', (nDone < days.length ? 'Solo has hecho ' + nDone + ' de ' + days.length + ' días. ' : '') + nxt + ' Las sesiones que registres desde ahora contarán para la semana nueva.', 'Cerrar semana', function () {
+        S.weeks = { closes: E.closesOf(S.weeks).concat([{ at: Date.now(), date: today() }]) };
+        saveWeeks(); S.volWeek = null; toast('Semana cerrada. Empieza la semana ' + E.blockWeekN(n + 1, st) + '.');
+      });
+    },
+    reopenWeek: function () {
+      var c = E.closesOf(S.weeks); var last = c[c.length - 1]; if (!last) return;
+      var after = sessionsArr().filter(function (s) { return (s.startedAt || 0) > last.at; }).length;
+      ask('¿Reabrir la semana anterior?', 'Se deshace el cierre del ' + fdw(last.date) + '.' + (after ? ' Las ' + after + ' sesiones registradas después pasarán a esa semana.' : ''), 'Reabrir', function () {
+        S.weeks = { closes: c.slice(0, -1) }; saveWeeks(); toast('Semana reabierta.');
+      });
+    },
+    planWeek: function (el) { if (el.dataset.v) { S.planWeek = +el.dataset.v; render(); } },
+    histMode: function (el) { S.histMode = el.dataset.v; render(); },
+    volWeek: function (el) { var c = curWeek(); S.volWeek = Math.max(1, Math.min(c, (S.volWeek || c) + +el.dataset.v)); render(); },
+    runWeek: function (el) { S.runWeek = E.addDays(S.runWeek || E.weekKey(today()), +el.dataset.v); render(); },
+    saveRun: function (el) {
+      var wk = el.dataset.v; var km = num(document.getElementById('r-km').value);
+      var d = document.getElementById('r-lr').value; var t = document.getElementById('r-lt').value;
+      if (document.getElementById('r-km').value.trim() !== '' && !(km >= 0)) return toast('Km no válidos.');
+      if (d && (d < wk || d > E.addDays(wk, 6))) return toast('La tirada larga debe caer en esa semana.');
+      S.runs.weeks = S.runs.weeks || {};
+      S.runs.weeks[wk] = { km: km >= 0 ? E.round2(km) : null, longRun: d ? d + 'T' + (t || settings().longRunDefaultTime) : null };
+      saveRuns(); toast('Semana guardada.');
+    },
+    addBody: function () {
+      var d = document.getElementById('b-d').value; var k = num(document.getElementById('b-k').value);
+      if (!d || !(k > 20 && k < 300)) return toast('Pon fecha y peso en kg.');
+      S.body.entries = (S.body.entries || []).filter(function (e) { return e.date !== d; }).concat([{ date: d, kg: E.round2(k) }]);
+      saveBody(); toast('Peso guardado.');
+    },
+    delBody: function (el) { S.body.entries = S.body.entries.filter(function (e) { return e.date !== el.dataset.v; }); saveBody(); render(); },
+    resetRules: function () {
+      ask('¿Restaurar reglas?', 'Vuelven los valores por defecto de las reglas de progresión. El bloque, las descargas añadidas y los objetivos de volumen no cambian.', 'Restaurar', function () {
+        var st = settings(); RULES.forEach(function (r) { st[r[0]] = E.DEFAULT_SETTINGS[r[0]]; }); st.longRunDefaultTime = E.DEFAULT_SETTINGS.longRunDefaultTime; S.meta.settings = st; saveMeta();
+      });
+    },
+    slotSwap: function (el) { S.exSearch = ''; S.sheet = { mode: 'slot', di: +el.dataset.i, sj: +el.dataset.j, title: 'Cambiar ejercicio' }; render(); },
+    slotAdd: function (el) { S.exSearch = ''; S.sheet = { mode: 'slot', di: +el.dataset.i, sj: null, title: 'Añadir a ' + S.routine.days[+el.dataset.i].name }; render(); },
+    slotSets: function (el) { var sl = S.routine.days[+el.dataset.i].slots[+el.dataset.j]; sl.sets = Math.max(1, Math.min(10, sl.sets + +el.dataset.v)); saveRoutine(); render(); },
+    slotMove: function (el) { var a = S.routine.days[+el.dataset.i].slots; var j = +el.dataset.j; if (j > 0) { var t = a[j - 1]; a[j - 1] = a[j]; a[j] = t; saveRoutine(); render(); } },
+    slotDel: function (el) { S.routine.days[+el.dataset.i].slots.splice(+el.dataset.j, 1); saveRoutine(); render(); },
+    dayAdd: function () { var n = (S.routine.days || []).length + 1; S.routine.days.push({ id: 'd' + uid(''), name: 'Día ' + n, type: 'upper', slots: [] }); saveRoutine(); render(); },
+    dayDel: function (el) { var d = S.routine.days[+el.dataset.i]; ask('¿Borrar ' + d.name + '?', 'Se quita de la rutina. Las sesiones ya registradas se conservan.', 'Borrar', function () { S.routine.days.splice(+el.dataset.i, 1); saveRoutine(); }, true); },
+    exNew: function () { go({ name: 'exEdit', id: null, backTo: 'library' }); },
+    exEdit: function (el) { go({ name: 'exEdit', id: el.dataset.id, backTo: 'library' }); },
+    exSave: function (el) {
+      var id = el.dataset.id; var name = document.getElementById('x-name').value.trim();
+      if (!name) return toast('Ponle nombre.');
+      var mn = parseInt(document.getElementById('x-min').value, 10), mx = parseInt(document.getElementById('x-max').value, 10), rir = parseInt(document.getElementById('x-rir').value, 10);
+      var inc = num(document.getElementById('x-inc').value), sets = parseInt(document.getElementById('x-sets').value, 10);
+      if (!(mn > 0 && mx >= mn)) return toast('Revisa el rango de repeticiones.');
+      if (!(rir >= 0 && rir <= 6)) return toast('RIR objetivo entre 0 y 6.');
+      if (!(inc > 0)) return toast('El incremento debe ser mayor que 0.');
+      var sec = Array.prototype.slice.call(document.querySelectorAll('input[name="x-sec"]:checked')).map(function (c) { return c.value; });
+      var g = document.getElementById('x-g').value;
+      if (!g) return toast('Elige el grupo muscular: decide cómo cuenta en el volumen.');
+      if (!document.getElementById('x-eq').value) return toast('Elige el material.');
+      sec = sec.filter(function (x) { return x !== g; });
+      if (!id) { id = name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'ej'; if (S.lib[id]) id += '-' + uid('').slice(-4); }
+      var arch = document.getElementById('x-arch');
+      S.lib[id] = { id: id, name: name, equipment: document.getElementById('x-eq').value, group: g, secondary: sec, repMin: mn, repMax: mx, rir: rir, inc: E.round2(inc), sets: sets > 0 ? sets : 3,
+        bodyweight: document.getElementById('x-bw').checked, unilateral: document.getElementById('x-uni').checked, archived: arch ? arch.checked : false };
+      saveLib();
+      var r = S.route;
+      if (r.pendingSheet) { S.route = { name: 'session', id: r.sessionId }; S.sheet = r.pendingSheet; A.pick({ dataset: { id: id } }); S.route = { name: 'session', id: r.sessionId }; render(); return; }
+      toast('Ejercicio guardado.'); go({ name: 'library' });
+    },
+    exportJson: function () {
+      var data = { app: 'FUERZA', schemaVersion: E.SCHEMA_VERSION, exportedAt: new Date().toISOString(), meta: S.meta, library: { items: S.lib }, routine: S.routine, body: S.body, runs: S.runs, weeks: S.weeks, sessions: E.sortSessions(sessionsArr()) };
+      offerFile('fuerza-' + today() + '.json', JSON.stringify(data, null, 1));
+    },
+    exportCsv: function () { offerFile('fuerza-series-' + today() + '.csv', toCsv()); },
+    copyText: function () {
+      var ta = document.getElementById('dump');
+      var p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(ta.value) : Promise.reject();
+      p.then(function () { toast('Copiado.'); }, function () { ta.select(); toast('Selecciona y copia el texto.'); });
+    },
+    closeDump: function () { S.dump = null; var d = document.getElementById('dumpBox'); if (d) d.remove(); }
+  };
+
+  function rowRef(rowEl) {
+    if (!rowEl) return null; var kind = rowEl.dataset.k, i = +rowEl.dataset.i, j = +rowEl.dataset.j;
+    var s = S.sessions[S.route.id]; if (!s) return null;
+    if (kind === 'd') { var rows = draftsOf(s, i); return rows[j] ? { kind: kind, i: i, j: j, row: rows[j] } : null; }
+    var set = s.entries[i].sets[j]; if (!set) return null;
+    S.editRow = S.editRow && S.editRow.key === i + '-' + j ? S.editRow : { key: i + '-' + j, row: clone(set) };
+    return { kind: kind, i: i, j: j, row: S.editRow.row };
+  }
+  function readRow(rowEl, row) {
+    var f = rowEl.querySelectorAll('[data-f]');
+    for (var q = 0; q < f.length; q++) {
+      var k = f[q].dataset.f; var v = f[q].value;
+      if (k === 'kg' && String(row.kg).replace('.', ',') !== v) row.kgTouched = true;
+      row[k] = k === 'rir' ? (v === '' ? '' : +v) : v;
+    }
+  }
+  function recomputeRecs(s) {
+    s.recs = {};
+    s.entries.forEach(function (e) {
+      if (!E.effSets(e).length) return;
+      var all = sessionsArr().filter(function (x) { return x.id !== s.id; }).concat([s]);
+      var arr = all.filter(function (x) { return x.date < s.date || (x.date === s.date && (x.startedAt || 0) <= (s.startedAt || 0)); });
+      var key = E.slotKey(e.exerciseId, s.dayId);
+      var r = E.evaluateSlot(key, exOf(e.exerciseId), arr, ctx());
+      s.recs[key] = { action: r.action, kg: r.kg, reason: r.reason, stall: !!(r.flags && r.flags.stall) };
+    });
+  }
+
+  /* ---------- export / import ---------- */
+  function csvCell(v) { v = v == null ? '' : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function toCsv() {
+    var rows = [['fecha', 'dia', 'ejercicio_id', 'ejercicio', 'serie', 'kg', 'reps', 'rir', 'efectiva', 'dolor', 'nota', 'cambiado_de', 'descarga']];
+    E.sortSessions(sessionsArr()).forEach(function (s) {
+      if (s.status !== 'done') return;
+      s.entries.forEach(function (e) {
+        e.sets.forEach(function (x, j) {
+          rows.push([s.date, s.dayName, e.exerciseId, exOf(e.exerciseId).name, j + 1, String(x.kg).replace('.', ','), x.reps, x.rir == null ? '' : x.rir, x.eff === false ? 'no' : 'si', j === 0 && e.pain != null ? e.pain : '', j === 0 ? e.note || '' : '', e.swappedFrom || '', s.deload ? 'si' : 'no']);
+        });
+      });
+    });
+    return '﻿' + rows.map(function (r) { return r.map(csvCell).join(';'); }).join('\n');
+  }
+  function offerFile(name, text) {
+    if (S.dl) {
+      S.dl.save({ filename: name, data: text }).then(function () { toast('Archivo listo.'); }, function (e) {
+        if (e && e.code === 'declined') return;
+        showDump(name, text);
+      });
+    } else showDump(name, text);
+  }
+  function showDump(name, text) {
+    var old = document.getElementById('dumpBox'); if (old) old.remove();
+    var div = document.createElement('div'); div.id = 'dumpBox'; div.className = 'sheet-bg';
+    div.innerHTML = '<div class="sheet"><h2>' + esc(name) + '</h2><p class="faint" style="margin:0">La descarga no está disponible en esta vista. Copia el contenido y guárdalo en un archivo.</p><textarea id="dump" rows="10" readonly></textarea><div class="btns"><button class="btn primary" data-a="copyText">Copiar</button><button class="btn" data-a="closeDump">Cerrar</button></div></div>';
+    document.body.appendChild(div); document.getElementById('dump').value = text;
+  }
+  function readFile(input, cb) {
+    var f = input.files && input.files[0]; if (!f) return;
+    var rd = new FileReader(); rd.onload = function () { cb(String(rd.result)); input.value = ''; }; rd.readAsText(f);
+  }
+  function importJson(text) {
+    var d; try { d = JSON.parse(text); } catch (e) { return toast('El archivo no es JSON válido.'); }
+    if (!d || d.app !== 'FUERZA' || !d.meta || !d.library) return toast('Este JSON no es una copia de FUERZA.');
+    if ((d.schemaVersion || 1) > E.SCHEMA_VERSION) return toast('La copia es de una versión más nueva de la app.');
+    var n = (d.sessions || []).length;
+    ask('¿Reemplazar todos los datos?', 'Se cargan ' + n + ' sesiones de la copia del ' + (d.exportedAt || '').slice(0, 10) + ' y se borra lo que haya ahora.', 'Reemplazar', function () {
+      var st = E.migrate({ meta: d.meta }, today(), d.weeks || { closes: [] });
+      S.meta = st.meta; S.lib = d.library.items || {}; S.routine = d.routine || { days: [] }; S.body = d.body || { entries: [] }; S.runs = d.runs || { weeks: {} }; S.weeks = d.weeks || { closes: [] };
+      saveMeta(); saveLib(); saveRoutine(); saveBody(); saveRuns(); saveWeeks();
+      var keep = {};
+      (d.sessions || []).forEach(function (s) { keep[s.id] = 1; saveSession(s); });
+      Object.keys(S.sessions).forEach(function (id) { if (!keep[id]) { delete S.sessions[id]; remove('sessions/' + id); } });
+      S.status = 'ready'; toast('Datos importados: ' + n + ' sesiones.');
+    }, true);
+  }
+  function parseCsv(text) {
+    text = text.replace(/^﻿/, '');
+    var first = text.split('\n')[0]; var sep = (first.split(';').length >= first.split(',').length) ? ';' : ',';
+    var rows = [], row = [], cell = '', q = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+      else if (c === '"') q = true; else if (c === sep) { row.push(cell); cell = ''; } else if (c === '\n') { row.push(cell.replace(/\r$/, '')); rows.push(row); row = []; cell = ''; } else cell += c;
+    }
+    if (cell || row.length) { row.push(cell.replace(/\r$/, '')); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (x) { return x.trim() !== ''; }); });
+  }
+  function importCsv(text) {
+    var rows = parseCsv(text); if (rows.length < 2) return toast('El CSV está vacío.');
+    var hd = rows[0].map(function (x) { return x.trim().toLowerCase(); });
+    function col(n) { return hd.indexOf(n); }
+    var ci = { fecha: col('fecha'), dia: col('dia'), id: col('ejercicio_id'), name: col('ejercicio'), kg: col('kg'), reps: col('reps'), rir: col('rir'), eff: col('efectiva'), dolor: col('dolor'), nota: col('nota') };
+    if (ci.fecha < 0 || (ci.name < 0 && ci.id < 0) || ci.kg < 0 || ci.reps < 0) return toast('Faltan columnas: fecha, ejercicio, kg y reps son obligatorias.');
+    var byName = {}; Object.keys(S.lib).forEach(function (k) { byName[S.lib[k].name.toLowerCase()] = k; });
+    var created = [], groups = {}, bad = 0;
+    rows.slice(1).forEach(function (r) {
+      var f = (r[ci.fecha] || '').trim(); var m = f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if (m) f = m[3] + '-' + (m[2].length < 2 ? '0' : '') + m[2] + '-' + (m[1].length < 2 ? '0' : '') + m[1];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) { bad++; return; }
+      var exId = ci.id >= 0 && S.lib[(r[ci.id] || '').trim()] ? r[ci.id].trim() : null;
+      var nm = ci.name >= 0 ? (r[ci.name] || '').trim() : '';
+      if (!exId && nm) exId = byName[nm.toLowerCase()];
+      if (!exId && nm) {
+        exId = nm.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || uid('ej');
+        if (!S.lib[exId]) { S.lib[exId] = { id: exId, name: nm, equipment: 'Otro', group: '', secondary: [], repMin: 8, repMax: 12, rir: 2, inc: 2.5, sets: 3, bodyweight: false, unilateral: false, archived: false }; created.push(nm); }
+        byName[nm.toLowerCase()] = exId;
+      }
+      if (!exId) { bad++; return; }
+      var dn = ci.dia >= 0 ? (r[ci.dia] || '').trim() : 'Importado';
+      var gk = f + '|' + dn; var g = groups[gk] = groups[gk] || { date: f, dayName: dn || 'Importado', entries: {} };
+      var en = g.entries[exId] = g.entries[exId] || { slotId: null, exerciseId: exId, swappedFrom: null, sets: [], pain: null, note: '' };
+      var rir = ci.rir >= 0 && (r[ci.rir] || '').trim() !== '' ? +num(r[ci.rir]) : null;
+      en.sets.push({ kg: num(r[ci.kg]) || 0, reps: parseInt(r[ci.reps], 10) || 0, rir: rir, eff: ci.eff >= 0 ? !/^(no|0|false)$/i.test((r[ci.eff] || '').trim()) : true, t: 0 });
+      if (ci.dolor >= 0 && (r[ci.dolor] || '').trim() !== '') en.pain = parseInt(r[ci.dolor], 10);
+      if (ci.nota >= 0 && (r[ci.nota] || '').trim()) en.note = r[ci.nota].trim();
+    });
+    var list = Object.keys(groups).map(function (k) { return groups[k]; });
+    if (!list.length) return toast('No se encontró ninguna fila válida.');
+    ask('¿Añadir ' + list.length + ' sesiones?', 'Del CSV' + (created.length ? '. Se crearán ' + created.length + ' ejercicios nuevos sin grupo muscular (asígnalo en la biblioteca): ' + created.slice(0, 6).join(', ') + (created.length > 6 ? '…' : '') : '') + (bad ? '. ' + bad + ' filas ignoradas por fecha o ejercicio no válidos.' : '.'), 'Añadir', function () {
+      if (created.length) saveLib();
+      var st = settings();
+      list.forEach(function (g, i) {
+        var day = (S.routine.days || []).filter(function (d) { return d.name === g.dayName; })[0];
+        saveSession({ id: uid('imp'), dayId: day ? day.id : 'imp-' + g.dayName.toLowerCase().replace(/[^a-z0-9]+/g, '-'), dayName: g.dayName, date: g.date, startedAt: E.localMs(g.date, '18:00') + i, finishedAt: E.localMs(g.date, '19:00'), status: 'done', deload: false, note: 'Importada de CSV', overrides: {}, entries: Object.keys(g.entries).map(function (k) { return g.entries[k]; }) });
+      });
+      toast(list.length + ' sesiones importadas.');
+    });
+  }
+
+  /* ================= eventos ================= */
+  document.addEventListener('click', function (ev) {
+    var tip = ev.target.closest('[data-tip]');
+    if (tip) { showTip(tip); return; }
+    var el = ev.target.closest('[data-a]'); if (!el) return;
+    var fn = A[el.dataset.a]; if (fn) { ev.preventDefault(); fn(el, ev); }
+  });
+  document.addEventListener('mouseover', function (ev) { var tip = ev.target.closest && ev.target.closest('[data-tip]'); if (tip) showTip(tip); });
+  function showTip(el) {
+    var id = el.dataset.chart; S.tipText[id] = el.dataset.tip;
+    var t = document.getElementById('tip-' + id); if (t) t.textContent = el.dataset.tip;
+    var svg = el.closest('svg'); if (svg) { Array.prototype.forEach.call(svg.querySelectorAll('.pt'), function (p) { p.classList.remove('on'); }); var pt = el.previousElementSibling; if (pt) pt.classList.add('on'); }
+  }
+  document.addEventListener('input', function (ev) {
+    var el = ev.target;
+    if (el.dataset.i === 'exSearch') { S.exSearch = el.value; document.getElementById('pickList').innerHTML = pickList(); }
+    if (el.dataset.i === 'libSearch') { S.libSearch = el.value; document.getElementById('libList').innerHTML = libList(); }
+    if (el.dataset.c === 'rowField') {
+      var rowEl = el.closest('.set'); var r = rowRef(rowEl); if (r) { readRow(rowEl, r.row); if (r.kind === 'd') saveDrafts(); }
+    }
+  });
+  document.addEventListener('change', function (ev) {
+    var el = ev.target; var c = el.dataset.c; if (!c) return;
+    var s;
+    if (c === 'rowField') { var rowEl = el.closest('.set'); var r = rowRef(rowEl); if (r) { readRow(rowEl, r.row); if (r.kind === 'd') saveDrafts(); } if (el.tagName === 'SELECT') el.classList.toggle('missing', el.value === ''); return; }
+    if (c === 'entryNote') { s = clone(curSession()); s.entries[+el.dataset.i].note = el.value; saveSession(s); return; }
+    if (c === 'sessNote') { s = clone(curSession()); s.note = el.value; saveSession(s); return; }
+    if (c === 'sessDate') {
+      if (!el.value) return; s = clone(curSession()); var old = new Date(s.startedAt);
+      s.date = el.value; s.startedAt = E.localMs(el.value, old.getHours() + ':' + old.getMinutes()); s.deload = E.isDeloadN(E.sessionWeek(s, S.weeks), settings());
+      if (s.status === 'done') recomputeRecs(s);
+      delete S.drafts[s.id]; saveDrafts(); saveSession(s); render(); return;
+    }
+    var st;
+    if (c === 'rule') { var v = num(el.value); if (!(v >= 0)) { toast('Valor no válido.'); render(); return; } st = settings(); st[el.dataset.f] = v; S.meta.settings = st; saveMeta(); return; }
+    if (c === 'ruleTime') { st = settings(); st.longRunDefaultTime = el.value || '10:00'; S.meta.settings = st; saveMeta(); return; }
+    if (c === 'setBlockWeek') { var bwv = parseInt(el.value, 10); st = settings(); if (!(bwv >= 1 && bwv <= st.blockLength)) { toast('Entre 1 y ' + st.blockLength + '.'); render(); return; } st.blockOffset = bwv - curWeek(); S.meta.settings = st; saveMeta(); render(); return; }
+    if (c === 'setBlockLen') { var n = parseInt(el.value, 10); if (!(n >= 2 && n <= 26)) { toast('Entre 2 y 26 semanas.'); render(); return; } st = settings(); st.blockLength = n; S.meta.settings = st; saveMeta(); render(); return; }
+    if (c === 'target') {
+      st = settings(); var g = el.dataset.g; var t = (st.targets[g] || ['', '']).slice(); t[+el.dataset.f] = el.value.trim() === '' ? '' : parseInt(el.value, 10);
+      var tg = clone(st.targets); if (t[0] === '' && t[1] === '') delete tg[g]; else if (t[0] !== '' && t[1] !== '' && t[1] >= t[0]) tg[g] = t; else { tg[g] = t; }
+      if (tg[g] && (tg[g][0] === '' || tg[g][1] === '')) { st.targets = tg; S.meta.settings = st; return; }
+      st.targets = tg; S.meta.settings = st; saveMeta(); return;
+    }
+    if (c === 'dayName') { S.routine.days[+el.dataset.i].name = el.value.trim() || 'Día'; saveRoutine(); return; }
+    if (c === 'importJson') { readFile(el, importJson); return; }
+    if (c === 'importCsv') { readFile(el, importCsv); return; }
+  });
+
+  boot();
+})();
+
+</script>
+<script>
+/* Franja de estado de la nube e inicio de sesión. Vive fuera de #app para no tocar app.js. */
+(function () {
+  'use strict';
+  const cloud = window.fuerzaCloud;
+  const el = (tag, props, kids) => { const n = Object.assign(document.createElement(tag), props); (kids || []).forEach(k => n.append(k)); return n; };
+  const bar = el('button', { type: 'button', className: 'cloud-bar' });
+  const dlg = el('dialog', { className: 'cloud-dlg' });
+  dlg.setAttribute('aria-label', 'Copia en la nube');
+  document.body.prepend(bar); document.body.append(dlg);
+  let st = {}, view = '';
+
+  const n = (k, one, many) => k + ' ' + (k === 1 ? one : many);
+  const when = t => { const d = new Date(t), h = d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? h : d.toLocaleDateString('es', { day: 'numeric', month: 'short' }) + ' ' + h; };
+  function summary() {
+    if (st.broken) return ['No se pueden leer los datos de este dispositivo', true];
+    if (!st.configured) return ['Solo en este dispositivo · nube sin configurar', true];
+    if (!st.email) return [st.expired ? 'La sesión ha caducado · Iniciar sesión' : 'Sin copia en la nube · Iniciar sesión', true];
+    if (st.ask) return ['Falta decidir qué datos usar · Abrir', true];
+    if (st.error) return [(st.dirty ? n(st.dirty, 'cambio', 'cambios') + ' por subir' : 'Nube sin comprobar') + (st.error === 'red' ? ' · sin conexión' : ' · error'), st.error !== 'red'];
+    if (st.running || st.dirty) return ['Subiendo a la nube…', false];
+    return ['Nube al día · ' + when(st.lastSync), false];
+  }
+  const button = (text, cls, fn) => el('button', { type: 'button', className: 'btn ' + cls, textContent: text, onclick: fn });
+  const p = (text, cls) => el('p', { textContent: text, className: cls || '' });
+
+  function draw() {
+    const s = summary();
+    bar.textContent = s[0]; bar.classList.toggle('bad', s[1]);
+    if (!dlg.open) { view = ''; return; }
+    const v = st.broken ? 'broken' : !st.configured ? 'off' : !st.email ? 'login' : st.ask ? 'ask' : 'on';
+    if (v === 'login' && view === 'login') return; // no borrar lo que se está escribiendo
+    view = v;
+    const box = [el('h2', { textContent: 'Copia en la nube' })];
+    if (v === 'broken') box.push(p('No escribas datos nuevos. Cierra la app y vuelve a abrirla; si sigue igual, no borres los datos del navegador.'));
+    if (v === 'off') box.push(p('Faltan los datos de Supabase en src/config.js. Mientras tanto, exporta un JSON a menudo desde Ajustes.'));
+    if (v === 'login') {
+      const email = el('input', { type: 'email', autocomplete: 'username', required: true }), pass = el('input', { type: 'password', autocomplete: 'current-password', required: true });
+      const msg = p('', 'cloud-msg'), go = el('button', { type: 'submit', className: 'btn primary', textContent: 'Iniciar sesión' });
+      msg.setAttribute('role', 'alert');
+      const form = el('form', {}, [el('label', {}, ['Email', email]), el('label', {}, ['Contraseña', pass]), msg, go]);
+      form.onsubmit = async ev => {
+        ev.preventDefault(); go.disabled = true; msg.textContent = '';
+        try { await cloud.signIn(email.value.trim(), pass.value); }
+        catch (e) { msg.textContent = e && e.status === 400 ? 'Email o contraseña incorrectos.' : e && e.status ? 'Supabase responde con error ' + e.status + '.' : 'Sin conexión. Inténtalo de nuevo.'; }
+        go.disabled = false;
+      };
+      box.push(form);
+    }
+    if (v === 'ask') {
+      box.push(p(n(st.ask, 'documento es distinto', 'documentos son distintos') + ' en este dispositivo y en la nube. ¿Cuál vale? Lo que solo está en un lado se conserva siempre, y la versión que no elijas queda en el historial de Supabase.'),
+        button('Vale la nube', 'primary', () => cloud.choose('nube')), button('Vale este dispositivo', '', () => cloud.choose('movil')));
+    }
+    if (v === 'on') {
+      box.push(p(s[0]), p(st.email, 'faint'));
+      if (st.error && st.error !== 'red') box.push(p(st.error, 'cloud-msg'));
+      box.push(button('Sincronizar ahora', 'primary', () => cloud.sync()), button('Cerrar sesión', '', () => cloud.signOut()), p('Cerrar sesión no borra los datos de este dispositivo.', 'faint'));
+    }
+    box.push(button('Cerrar', '', () => dlg.close()));
+    dlg.replaceChildren(...box);
+  }
+  bar.onclick = () => { dlg.showModal(); draw(); };
+  cloud.watch(s => { st = s; draw(); });
+})();
+
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('Sin modo offline:', e); });
+</script>
+</body>
+</html>
