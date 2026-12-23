@@ -273,6 +273,7 @@ body:has(.tabs) .crono { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); 
 summary { cursor: pointer; font-weight: 600; }
 
 /* nube (src/cloud-ui.js) */
+.update-bar { position: sticky; top: 0; z-index: 30; display: block; width: 100%; min-height: 44px; border: 0; background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 600; padding: 10px 16px; text-align: center; }
 .cloud-bar { display: block; width: 100%; border: 0; background: var(--surface-2); color: var(--ink-2); font-size: 12px; padding: 7px 16px; text-align: center; }
 .cloud-bar.bad { background: var(--down-soft); color: var(--down); font-weight: 600; }
 .cloud-dlg { border: 1px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--ink); width: min(420px, calc(100vw - 32px)); padding: 18px; }
@@ -1241,6 +1242,7 @@ summary { cursor: pointer; font-weight: 600; }
 
 </script>
 <script>
+window.FUERZA_VERSION = '03ac9ca38f';
 /* Conexión con Supabase. Los dos valores son públicos por diseño: quien protege los datos es el inicio
    de sesión y los permisos de supabase/esquema.sql. NUNCA pongas aquí una clave "secret" o "service_role".
    Vacío = la app funciona solo en este dispositivo. */
@@ -2342,7 +2344,7 @@ window.RunUI = function (h) {
       var rows = s.status === 'open' ? draftsOf(s, i) : [];
       rows.forEach(function (row, j) { h += setRow(row, 'd', i, j, row.eff === false ? 'C' : n + 1 + rows.slice(0, j).filter(function (q) { return q.eff !== false; }).length); });
     }
-    h += '</div><div class="ex-foot">' + (s.status === 'open' && isTimed(ex.id) ? '<button class="btn block" data-a="workStart" data-i="' + i + '">▶ Cronometrar serie</button>' : '') + '<div class="row"><button class="btn sm" data-a="addSet" data-i="' + i + '">+ Serie</button><button class="btn sm" data-a="swap" data-i="' + i + '">Cambiar ejercicio</button>' + (e.sets.length === 0 && !e.slotId ? '<button class="btn sm danger" data-a="removeEntry" data-i="' + i + '">Quitar</button>' : '') + '</div>';
+    h += '</div><div class="ex-foot">' + (s.status === 'open' && isTimed(ex.id) ? '<button class="btn block" data-a="workStart" data-i="' + i + '">▶ Cronometrar serie</button>' : '') + '<div class="row"><button class="btn sm" data-a="addSet" data-i="' + i + '">+ Serie</button><button class="btn sm" data-a="swap" data-i="' + i + '">Cambiar</button><button class="btn sm" data-a="exEdit" data-id="' + e.exerciseId + '">Editar</button><button class="btn sm danger" data-a="removeEntry" data-i="' + i + '">Quitar</button></div>';
     h += '<div><div class="faint" style="margin-bottom:4px">Dolor (opcional)</div><div class="pain">';
     for (var p = 0; p <= 10; p++) h += '<button class="' + (p >= settings().painThreshold ? 'hi' : '') + '" aria-pressed="' + (e.pain === p) + '" data-a="pain" data-i="' + i + '" data-v="' + p + '">' + p + '</button>';
     h += '</div></div><textarea rows="1" placeholder="Nota del ejercicio" data-c="entryNote" data-i="' + i + '">' + esc(e.note || '') + '</textarea></div></section>';
@@ -2673,7 +2675,7 @@ window.RunUI = function (h) {
       var t = st.targets[g] || ['', ''];
       return '<div class="settings-row" style="grid-template-columns:minmax(0,1fr) 64px 64px"><span class="small">' + esc(g) + '</span><input aria-label="Mínimo ' + esc(g) + '" inputmode="numeric" value="' + t[0] + '" data-c="target" data-g="' + esc(g) + '" data-f="0" placeholder="—"><input aria-label="Máximo ' + esc(g) + '" inputmode="numeric" value="' + t[1] + '" data-c="target" data-g="' + esc(g) + '" data-f="1" placeholder="—"></div>';
     }).join('') + '<p class="faint">Vacío = sin objetivo, solo se cuenta.</p></section>';
-    h += '<h2 class="sec">Datos</h2><section class="card stack"><div class="faint">' + sessionsArr().length + ' sesiones · esquema v' + (S.meta ? S.meta.schemaVersion : E.SCHEMA_VERSION) + '. Se guardan en este dispositivo y, si has iniciado sesión, en tu cuenta. La exportación es tu copia de seguridad.</div>';
+    h += '<h2 class="sec">Datos</h2><section class="card stack"><div class="faint">' + sessionsArr().length + ' sesiones · esquema v' + (S.meta ? S.meta.schemaVersion : E.SCHEMA_VERSION) + '. Se guardan en este dispositivo y, si has iniciado sesión, en tu cuenta. La exportación es tu copia de seguridad.</div><div class="faint">Versión ' + esc(window.FUERZA_VERSION || '') + '</div>';
     h += '<div class="btns"><button class="btn" data-a="exportJson">Exportar JSON</button><button class="btn" data-a="exportCsv">Exportar CSV</button></div>';
     h += '<div class="btns"><label class="btn">Importar JSON<input type="file" accept=".json,application/json" data-c="importJson" hidden></label><label class="btn">Importar CSV<input type="file" accept=".csv,text/csv,text/plain" data-c="importCsv" hidden></label></div>';
     h += '<p class="faint" style="margin:0">JSON: copia completa (reemplaza todo al importar). CSV: una fila por serie (fecha;dia;ejercicio;serie;kg;reps;rir;efectiva;dolor;nota); al importar se añaden las sesiones.</p></section>';
@@ -2792,7 +2794,10 @@ window.RunUI = function (h) {
   function go(route) { S.route = route; S.editSet = null; S.overrideOpen = null; render(); }
 
   var A = {
-    tab: function (el) { S.tab = el.dataset.v; lsSet('fz-tab', S.tab); S.route = null; render(); if (S.tab === 'marks') loadGroup(); },
+    tab: function (el) { S.tab = el.dataset.v; lsSet('fz-tab', S.tab); S.route = null;
+      // La primera vez que se entra en Carrera sin plan, se abre el cuestionario.
+      if (S.tab === 'run' && S.status === 'ready' && !S.runs.plan && !lsGet('fz-quiz')) { lsSet('fz-quiz', 1); RU.actions.quizNew(); return; }
+      render(); if (S.tab === 'marks') loadGroup(); },
     groupReload: function () { loadGroup(); },
     groupJoin: function () {
       var alias = document.getElementById('g-alias').value.trim();
@@ -2903,7 +2908,17 @@ window.RunUI = function (h) {
     },
     swapPersist: function (el) { S.sheet.persist = el.dataset.v === '1'; render(); },
     addEntry: function () { S.exSearch = ''; S.sheet = { mode: 'add', title: 'Añadir ejercicio' }; render(); },
-    removeEntry: function (el) { var s = clone(S.sessions[S.route.id]); s.entries.splice(+el.dataset.i, 1); delete S.drafts[s.id]; saveDrafts(); saveSession(s); render(); },
+    removeEntry: function (el) {
+      var i = +el.dataset.i, e = S.sessions[S.route.id].entries[i];
+      if (e.sets.length) return toast('Borra antes las series guardadas de este ejercicio.');
+      ask('¿Quitar ' + exOf(e.exerciseId).name + '?', 'Solo de esta sesión. La rutina no cambia.', 'Quitar', function () {
+        var s = clone(S.sessions[S.route.id]); s.entries.splice(i, 1);
+        // Los borradores van por posición: los de debajo suben un puesto.
+        var d = S.drafts[s.id] || {}, nd = {};
+        Object.keys(d).forEach(function (k) { var c = k.indexOf(':'), n = +k.slice(0, c); if (n !== i) nd[(n > i ? n - 1 : n) + k.slice(c)] = d[k]; });
+        S.drafts[s.id] = nd; saveDrafts(); S.editSet = null; saveSession(s);
+      });
+    },
     pick: function (el) {
       var id = el.dataset.id; var sh = S.sheet; S.sheet = null;
       if (sh.mode === 'slot') { var d = S.routine.days[sh.di]; if (sh.sj == null) d.slots.push({ id: d.id + '-' + uid(''), exerciseId: id, sets: exOf(id).sets || 3 }); else d.slots[sh.sj].exerciseId = id; saveRoutine(); render(); return; }
@@ -3007,7 +3022,7 @@ window.RunUI = function (h) {
     dayAdd: function () { var n = (S.routine.days || []).length + 1; S.routine.days.push({ id: 'd' + uid(''), name: 'Día ' + n, type: 'upper', slots: [] }); saveRoutine(); render(); },
     dayDel: function (el) { var d = S.routine.days[+el.dataset.i]; ask('¿Borrar ' + d.name + '?', 'Se quita de la rutina. Las sesiones ya registradas se conservan.', 'Borrar', function () { S.routine.days.splice(+el.dataset.i, 1); saveRoutine(); }, true); },
     exNew: function () { go({ name: 'exEdit', id: null, backTo: 'library' }); },
-    exEdit: function (el) { go({ name: 'exEdit', id: el.dataset.id, backTo: 'library' }); },
+    exEdit: function (el) { var r = S.route, live = r && r.name === 'session'; go({ name: 'exEdit', id: el.dataset.id, backTo: live ? 'session' : 'library', sessionId: live ? r.id : null }); },
     exSave: function (el) {
       var id = el.dataset.id; var name = document.getElementById('x-name').value.trim();
       if (!name) return toast('Ponle nombre.');
@@ -3030,7 +3045,7 @@ window.RunUI = function (h) {
       if (timed !== isTimed(id)) { var st = settings(); st.timedExercises = (st.timedExercises || []).filter(function (x) { return x !== id; }).concat(timed ? [id] : []); S.meta.settings = st; saveMeta(); }
       var r = S.route;
       if (r.pendingSheet) { var home = r.backTo === 'routine' ? { name: 'routine' } : { name: 'session', id: r.sessionId }; S.route = home; S.sheet = r.pendingSheet; A.pick({ dataset: { id: id } }); S.route = home; render(); return; }
-      toast('Ejercicio guardado.'); go({ name: 'library' });
+      toast('Ejercicio guardado.'); go(r.backTo === 'session' ? { name: 'session', id: r.sessionId } : { name: 'library' });
     },
     exportJson: function () { offerFile('fuerza-' + today() + '.json', exportText()); },
     exportCsv: function () { offerFile('fuerza-series-' + today() + '.csv', toCsv()); },
@@ -3328,7 +3343,31 @@ window.RunUI = function (h) {
 
 </script>
 <script>
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('Sin modo offline:', e); });
+/* Service worker y aviso de versión nueva. Al volver a la app desde segundo plano el móvil no recarga la página,
+   así que hay que buscar la versión nueva a mano y ofrecer el cambio. Nunca recarga sin que lo toquen. */
+(function () {
+  'use strict';
+  const sw = navigator.serviceWorker, MINE = 'fuerza-app-' + window.FUERZA_VERSION;
+  if (!sw || location.protocol === 'file:') return;
+  let bar = null, reg = null;
+  async function check() {
+    const keys = (await caches.keys()).filter(k => k.startsWith('fuerza-app-'));
+    if (bar || !keys.length || keys.includes(MINE)) return;
+    bar = document.createElement('button');
+    bar.type = 'button'; bar.className = 'update-bar'; bar.textContent = 'Hay una versión nueva · Toca para actualizar';
+    bar.onclick = () => location.reload();
+    document.body.prepend(bar);
+  }
+  const look = () => { check().catch(() => { }); if (reg) reg.update().catch(() => { }); };
+  sw.addEventListener('controllerchange', () => check().catch(() => { }));
+  // El service worker pregunta si esta página sabe avisar; las versiones antiguas no contestan y las recarga él.
+  sw.addEventListener('message', ev => { if (ev.data === 'fuerza-version' && ev.ports[0]) { ev.ports[0].postMessage(1); check().catch(() => { }); } });
+  sw.startMessages();
+  sw.register('sw.js').then(r => { reg = r; look(); }).catch(e => console.warn('Sin modo offline:', e));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') look(); });
+  window.addEventListener('pageshow', ev => { if (ev.persisted) look(); });
+})();
+
 </script>
 </body>
 </html>
