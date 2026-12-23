@@ -84,7 +84,7 @@ button { cursor: pointer; }
 
 /* barra de pestañas */
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
-.tabs nav { max-width: 600px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
+.tabs nav { max-width: 600px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .tabs button { border: 0; background: none; padding: 9px 2px 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--ink-3); font-size: 11.5px; font-weight: 600; letter-spacing: .02em; }
 .tabs button svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tabs button[aria-current="page"] { color: var(--accent); }
@@ -233,6 +233,14 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: 13.5px; font-vari
 .checks label { display: inline-flex; gap: 5px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font-size: 13px; background: var(--surface); }
 @media (prefers-reduced-motion: no-preference) { .toast { animation: rise .18s ease-out; } @keyframes rise { from { transform: translate(-50%, 8px); opacity: 0; } } }
 @media (max-width: 380px) { .set { grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) minmax(0, .9fr) 46px; gap: 4px; } }
+
+/* marcas */
+.hits { display: flex; flex-wrap: wrap; gap: 6px; }
+.hit-m { border: 1px dashed var(--line); border-radius: 8px; padding: 4px 8px; font-weight: 600; font-size: 14px; color: var(--ink-3); text-align: center; font-variant-numeric: tabular-nums; }
+.hit-m small { display: block; font-size: 11px; font-weight: 500; }
+.hit-m.on { border: 1px solid transparent; background: var(--up-soft); color: var(--up); }
+.grp-m { border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.mark-won { background: var(--up-soft); color: var(--up); border-color: transparent; font-weight: 600; display: flex; flex-direction: column; gap: 4px; }
 
 /* nube (src/cloud-ui.js) */
 .cloud-bar { display: block; width: 100%; border: 0; background: var(--surface-2); color: var(--ink-2); font-size: 12px; padding: 7px 16px; text-align: center; }
@@ -764,6 +772,90 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: 13.5px; font-vari
 
 </script>
 <script>
+/* FUERZA — marcas de los básicos (puro, sin DOM). Se calculan siempre desde las sesiones: no se guarda nada.
+   Serie válida: efectiva, 1-10 reps y RIR 0-3 (fuera de ahí Epley pierde precisión).
+   type 'rel': hitos en veces el peso corporal. type 'lastre': hitos en kg de lastre (e1RM total − peso corporal). */
+(function (root) {
+  'use strict';
+  var MAX_REPS = 10, MAX_RIR = 3, MIN_GAIN = 0.5;
+  var BASICS = [
+    { id: 'press-banca', name: 'Press banca', type: 'rel', steps: [0.75, 1, 1.25, 1.5, 1.75, 2] },
+    { id: 'press-inclinado-barra', name: 'Press inclinado con barra', type: 'rel', steps: [0.5, 0.75, 1, 1.25, 1.5] },
+    { id: 'dominadas', name: 'Dominadas', type: 'lastre', steps: [10, 20, 30, 40, 50, 60] },
+    { id: 'sentadilla-barra', name: 'Sentadilla con barra', type: 'rel', steps: [1, 1.25, 1.5, 1.75, 2, 2.25, 2.5] },
+    { id: 'peso-muerto', name: 'Peso muerto', type: 'rel', steps: [1.25, 1.5, 1.75, 2, 2.25, 2.5, 3] },
+    { id: 'peso-muerto-rumano', name: 'Peso muerto rumano', type: 'rel', steps: [1, 1.25, 1.5, 1.75, 2, 2.25] },
+    { id: 'hip-thrust', name: 'Hip thrust', type: 'rel', steps: [1.5, 2, 2.5, 3, 3.5] }
+  ];
+
+  function valid(s) {
+    return s.eff !== false && s.rir !== null && s.rir !== undefined && s.rir !== '' &&
+      +s.reps >= 1 && +s.reps <= MAX_REPS && +s.rir >= 0 && +s.rir <= MAX_RIR;
+  }
+
+  /* Devuelve { id: marca } con los básicos que tienen alguna serie válida. includeId: sesión abierta que también cuenta.
+     marca: { id, name, type, kg (e1RM en kg; en 'lastre', solo el lastre), rel (veces el peso, o null sin peso corporal),
+              set, date, hits: [{ v, date|null }], next: { v, missing } | null } */
+  function compute(E, sessions, body, includeId) {
+    var hasBw = !!(body && body.entries && body.entries.length);
+    var out = {};
+    BASICS.forEach(function (b) {
+      var lastre = b.type === 'lastre'; var m = null; var hits = {};
+      if (lastre && !hasBw) return;
+      E.sortSessions(sessions).forEach(function (s) {
+        if (s.status !== 'done' && s.id !== includeId) return;
+        (s.entries || []).forEach(function (e) {
+          if (e.exerciseId !== b.id) return;
+          (e.sets || []).filter(valid).forEach(function (x) {
+            var bw = E.bwAt(s.date, body);
+            var total = E.e1rm((+x.kg || 0) + (lastre ? bw : 0), x.reps, x.rir);
+            var kg = lastre ? total - bw : total; var rel = !lastre && bw > 0 ? total / bw : null;
+            if (!m) m = { id: b.id, name: b.name, type: b.type, kg: -Infinity, rel: null };
+            if (kg > m.kg) { m.kg = kg; m.set = { kg: +x.kg, reps: +x.reps, rir: +x.rir }; m.date = s.date; }
+            if (rel !== null && (m.rel === null || rel > m.rel)) { m.rel = rel; m.relDate = s.date; }
+            b.steps.forEach(function (v) { if (!hits[v] && (lastre ? kg : rel) !== null && (lastre ? kg : rel) >= v - 1e-9) hits[v] = s.date; });
+          });
+        });
+      });
+      if (!m) return;
+      m.hits = b.steps.map(function (v) { return { v: v, date: hits[v] || null }; });
+      var nx = m.hits.filter(function (h) { return !h.date; })[0];
+      var nowBw = hasBw ? E.bwAt('9999-12-31', body) : 0;
+      m.next = nx && (lastre || nowBw) ? { v: nx.v, missing: Math.max(0.5, Math.ceil((lastre ? nx.v - m.kg : nx.v * nowBw - m.kg) * 2) / 2) } : null;
+      m.kg = E.round2(m.kg); if (m.rel !== null) m.rel = E.round2(m.rel);
+      out[b.id] = m;
+    });
+    return out;
+  }
+
+  // Marcas batidas entre dos estados. La primera vez que se hace un ejercicio no cuenta: es el punto de partida.
+  function beaten(before, after) {
+    return BASICS.filter(function (b) { return before[b.id] && after[b.id]; }).map(function (b) {
+      var p = before[b.id], a = after[b.id];
+      return {
+        id: b.id, name: b.name, type: b.type, kg: a.kg, gain: Math.round((a.kg - p.kg) * 10) / 10,
+        hits: a.hits.filter(function (h, i) { return h.date && !p.hits[i].date; }).map(function (h) { return h.v; })
+      };
+    }).filter(function (x) { return x.gain >= MIN_GAIN || x.hits.length; });
+  }
+
+  // Lo que ve el grupo. Nunca kg y veces-el-peso del mismo levantamiento: juntos revelarían el peso corporal.
+  function shared(marks) {
+    var o = {};
+    BASICS.forEach(function (b) {
+      var m = marks[b.id]; if (!m) return;
+      if (b.type === 'lastre') o[b.id] = { v: Math.round(m.kg * 2) / 2, d: m.date };
+      else if (m.rel !== null) o[b.id] = { v: m.rel, d: m.relDate };
+    });
+    return o;
+  }
+
+  var api = { BASICS: BASICS, compute: compute, beaten: beaten, shared: shared };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Marks = api;
+})(this);
+
+</script>
+<script>
 /* Conexión con Supabase. Los dos valores son públicos por diseño: quien protege los datos es el inicio
    de sesión y los permisos de supabase/esquema.sql. NUNCA pongas aquí una clave "secret" o "service_role".
    Vacío = la app funciona solo en este dispositivo. */
@@ -1059,14 +1151,44 @@ window.FUERZA_CONFIG = {
     watch: cb => { onState = cb; refresh(); },
     sync: sync,
     choose: c => { choice = c; return sync(); },
-    signIn: async (email, password) => {
+    // Un dispositivo guarda los datos de una sola cuenta. Para entrar con otra hay que quitarlos antes (replace),
+    // y solo se permite si ya están todos subidos: así nunca se mezclan ni se pierden.
+    signIn: async (email, password, replace) => {
       await ready;
       const s = toSession(await http('POST', '/auth/v1/token?grant_type=password', { email: email, password: password }));
+      const linked = await kvGet('linked');
+      if (linked && linked !== s.user.id) {
+        while (running) await new Promise(r => setTimeout(r, 100)); // que nada de la otra cuenta se escriba después de vaciar
+        const dirty = (await allDocs()).filter(d => d.dirty).length + Object.keys(JSON.parse(localStorage.getItem('fz-pending') || '{}')).length;
+        if (dirty || !replace) throw { otherAccount: true, dirty: dirty };
+        await tx('readwrite', (docs, kv) => { docs.clear(); ['linked', 'synced', 'cursor', 'lastSync'].forEach(k => kv.delete(k)); kv.put(s, 'session'); });
+        ['fz-pending', 'fz-drafts'].forEach(k => localStorage.removeItem(k));
+        location.reload();
+        return;
+      }
       await kvSet('session', s); expired = false;
       await emitAll(); await sync();
+      window.dispatchEvent(new Event('fuerza-sesion'));
+    },
+    setPassword: async password => {
+      const s = await token();
+      if (!s) throw { signedOut: true };
+      await http('PUT', '/auth/v1/user', { password: password }, { Authorization: 'Bearer ' + s.access });
+    },
+    // Marcas compartidas. La fila existe solo mientras la persona comparte.
+    group: {
+      list: async () => {
+        const s = await token(); if (!configured || !s) throw { signedOut: true };
+        return (await rest('GET', 'fuerza_grupo?select=user_id,alias,marcas')).map(r => ({ alias: r.alias, marcas: r.marcas, mine: r.user_id === s.user.id }));
+      },
+      save: async (alias, marcas) => {
+        const s = await token(); if (!s) throw { signedOut: true };
+        await rest('POST', 'fuerza_grupo?on_conflict=user_id', { user_id: s.user.id, alias: alias, marcas: marcas }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+      },
+      leave: async () => { const s = await token(); if (!s) throw { signedOut: true }; await rest('DELETE', 'fuerza_grupo?user_id=eq.' + s.user.id); }
     },
     // Cerrar sesión no borra nada de este dispositivo.
-    signOut: async () => { await kvSet('session', null); ask = 0; choice = null; error = null; await emitAll(); refresh(); }
+    signOut: async () => { await kvSet('session', null); ask = 0; choice = null; error = null; await emitAll(); refresh(); window.dispatchEvent(new Event('fuerza-sesion')); }
   };
   sync();
 })();
@@ -1218,6 +1340,7 @@ window.FUERZA_CONFIG = {
       });
       lsSet('fz-pending', JSON.stringify(S.pending));
       if (Object.keys(S.pending).length) retryPending();
+      if (S.tab === 'marks') loadGroup();
     }
     if (S.status === 'ready' && S.needMetaSave) { S.needMetaSave = false; saveMeta(); }
     softRender();
@@ -1300,18 +1423,19 @@ window.FUERZA_CONFIG = {
     hist: '<svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6"/></svg>',
     vol: '<svg viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-7M20 20V9"/></svg>',
     run: '<svg viewBox="0 0 24 24"><circle cx="14" cy="4.5" r="1.8"/><path d="M8 21l3-6 3 2v4M6 12l3-4h5l2 4 3 1M11 15l1-5"/></svg>',
+    marks: '<svg viewBox="0 0 24 24"><path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 14v4M8 20h8"/></svg>',
     set: '<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>'
   };
-  var TABS = [['train', 'Entrenar'], ['hist', 'Historial'], ['vol', 'Volumen'], ['run', 'Carrera'], ['set', 'Ajustes']];
+  var TABS = [['train', 'Entrenar'], ['hist', 'Historial'], ['marks', 'Marcas'], ['vol', 'Volumen'], ['run', 'Carrera'], ['set', 'Ajustes']];
 
   function render() {
     var app = document.getElementById('app');
     var y = window.scrollY;
     var body;
     if (S.status === 'loading') body = top('FUERZA') + '<div class="empty">Cargando tus datos…</div>';
-    else if (S.status === 'nodb') body = top('FUERZA') + '<div class="card empty"><p class="title">No se pueden cargar los datos aquí</p><p>Abre la app desde Claude con tu cuenta. Tus datos están guardados en tu cuenta, no en este navegador.</p></div>';
-    else if (S.status === 'error') body = top('FUERZA') + '<div class="card empty"><p class="title">Sin acceso a los datos</p><p>Solo el propietario de la app puede ver y guardar registros.</p></div>';
-    else if (S.status === 'empty') body = top('FUERZA') + '<div class="card empty stack"><p class="title">Todavía no hay datos</p><p>Importa una copia en JSON para empezar.</p><div><label class="btn primary">Importar JSON<input type="file" accept=".json,application/json" data-c="importJson" hidden></label></div></div>';
+    else if (S.status === 'nodb') body = top('FUERZA') + '<div class="card empty"><p class="title">No se pueden cargar los datos aquí</p><p>Este navegador no permite guardar datos. Prueba con Chrome o Safari, fuera del modo privado.</p></div>';
+    else if (S.status === 'error') body = top('FUERZA') + '<div class="card empty"><p class="title">Sin acceso a los datos</p><p>No se han podido leer los datos de este dispositivo. Cierra la app y vuelve a abrirla.</p></div>';
+    else if (S.status === 'empty') body = top('FUERZA') + '<div class="card empty stack"><p class="title">Todavía no hay datos</p><p>Si ya tienes cuenta, inicia sesión en la franja de arriba. Si no, importa una copia en JSON.</p><div><label class="btn primary">Importar JSON<input type="file" accept=".json,application/json" data-c="importJson" hidden></label></div></div>';
     else if (S.route) body = routeView();
     else body = tabView();
     app.innerHTML = body + (S.route ? '' : tabbar()) + sheetHtml() + confirmHtml() + (S.toast ? '<div class="toast" role="status">' + esc(S.toast) + '</div>' : '');
@@ -1330,6 +1454,7 @@ window.FUERZA_CONFIG = {
   }
   function tabView() {
     if (S.tab === 'hist') return histView();
+    if (S.tab === 'marks') return marksView();
     if (S.tab === 'vol') return volView();
     if (S.tab === 'run') return runView();
     if (S.tab === 'set') return settingsView();
@@ -1457,6 +1582,8 @@ window.FUERZA_CONFIG = {
     h += '<div class="stack"><div class="faint">' + esc(s.dayName) + ' · ' + fdw(s.date) + (s.deload ? ' · descarga (no cuenta para progresar)' : '') + '</div>';
     var wk = E.weekWorsened(sWeek(s), sessionsArr(), S.lib, ctx());
     if (wk.length) h += reactiveBanner();
+    var won = marksOfSession(s);
+    if (won.length) h += '<section class="card mark-won"><h3 class="title">Marcas batidas</h3>' + won.map(function (w) { return '<div>' + esc(markText(w)) + '</div>'; }).join('') + '</section>';
     s.entries.forEach(function (e, i) {
       if (!E.effSets(e).length) return;
       var ex = exOf(e.exerciseId); var key = E.slotKey(e.exerciseId, s.dayId);
@@ -1612,6 +1739,69 @@ window.FUERZA_CONFIG = {
     return s + '<div class="tip" id="tip-' + id + '" aria-live="polite">' + esc(S.tipText[id] || ('Última: ' + fd(last.x) + ' · ' + kg(last.y) + ' kg. Toca un punto para ver su valor.')) + '</div>';
   }
 
+  /* ---------- Marcas ---------- */
+  var M = window.Marks;
+  function myMarks() { return M.compute(E, sessionsArr(), S.body); }
+  function markVal(type, v) { return type === 'lastre' ? '+' + kg(v) + ' kg' : kg(v) + '×'; }
+  function markText(w) {
+    var t = w.name + ': ' + (w.type === 'lastre' ? '+' : '') + kg(Math.round(w.kg * 10) / 10) + ' kg de ' + (w.type === 'lastre' ? 'lastre ' : '') + 'e1RM' + (w.gain > 0 ? ' (+' + kg(w.gain) + ')' : '');
+    return t + (w.hits.length ? '. Hito ' + markVal(w.type, w.hits[w.hits.length - 1]) + (w.type === 'rel' ? ' tu peso' : '') : '');
+  }
+  function marksOfSession(s) {
+    var prev = sessionsArr().filter(function (x) { return x.status === 'done' && x.id !== s.id && (x.date < s.date || (x.date === s.date && (x.startedAt || 0) < (s.startedAt || 0))); });
+    return M.beaten(M.compute(E, prev, S.body), M.compute(E, prev.concat([s]), S.body, s.id));
+  }
+  function loadGroup() {
+    var g = window.fuerzaCloud && window.fuerzaCloud.group; if (!g || S.status !== 'ready') return;
+    if (!S.group) S.group = {}; S.group.loading = true;
+    g.list().then(function (rows) {
+      S.group = { rows: rows };
+      var me = rows.filter(function (r) { return r.mine; })[0]; var now = M.shared(myMarks());
+      if (me && !sameMarks(me.marcas, now)) { me.marcas = now; return g.save(me.alias, now); }
+    }).catch(function (e) { S.group = e && e.signedOut ? { error: 'out' } : { rows: S.group && S.group.rows, error: 'net' }; }).then(function () { if (S.tab === 'marks' && !S.route) softRender(); });
+  }
+  window.addEventListener('fuerza-sesion', function () { if (S.tab === 'marks') loadGroup(); });
+  function sameMarks(a, b) {
+    return M.BASICS.every(function (x) { var p = (a || {})[x.id], q = b[x.id]; return !p === !q && (!p || (+p.v === +q.v && p.d === q.d)); });
+  }
+  function groupDo(p, ok) { p.then(function () { toast(ok); loadGroup(); }, function () { toast('No se ha podido. Revisa la conexión.'); }); }
+  function marksView() {
+    var mine = myMarks(); var g = S.group || {}; var rows = g.rows || [];
+    var others = rows.filter(function (r) { return !r.mine; }); var me = rows.filter(function (r) { return r.mine; })[0];
+    var hasBw = (S.body.entries || []).length > 0;
+    var h = top('Marcas') + '<div class="stack">';
+    if (!hasBw) h += '<div class="banner info"><div><strong>Registra tu peso corporal</strong> en Carrera para ver los hitos y las dominadas.</div></div>';
+    var shown = 0;
+    M.BASICS.forEach(function (b) {
+      var m = mine[b.id];
+      var grp = others.filter(function (r) { return r.marcas && r.marcas[b.id] && isFinite(+r.marcas[b.id].v); }).map(function (r) { return { alias: r.alias, v: +r.marcas[b.id].v }; });
+      if (!m && !grp.length) return;
+      shown++;
+      h += '<section class="card stack mark" style="gap:8px"><div class="row"><h3 class="title grow">' + esc(b.name) + '</h3>' + (m ? '<span class="big">' + (b.type === 'lastre' ? '+' : '') + kg(Math.round(m.kg * 10) / 10) + '<span class="faint"> kg</span></span>' : '') + '</div>';
+      if (m) {
+        h += '<div class="faint">' + (b.type === 'lastre' ? 'Lastre e1RM' : 'e1RM' + (m.rel !== null ? ' · mejor relación ' + kg(m.rel) + '× tu peso' : '')) + ' · ' + (b.type === 'lastre' ? '+' : '') + kg(m.set.kg) + '×' + m.set.reps + ' @' + m.set.rir + ' el ' + fd(m.date) + '</div>';
+        if (hasBw) {
+          h += '<div class="hits">' + m.hits.map(function (x) { return '<span class="hit-m' + (x.date ? ' on' : '') + '">' + markVal(b.type, x.v) + (x.date ? '<small>' + fd(x.date) + '</small>' : '') + '</span>'; }).join('') + '</div>';
+          h += '<div class="small">' + (m.next ? 'Faltan <strong>' + kg(m.next.missing) + ' kg</strong> de e1RM para ' + markVal(b.type, m.next.v) + '.' : 'Todos los hitos conseguidos.') + '</div>';
+        }
+      }
+      if (grp.length) {
+        if (me && m && (b.type === 'lastre' || m.rel !== null)) grp.push({ alias: me.alias + ' (tú)', v: b.type === 'lastre' ? Math.round(m.kg * 2) / 2 : m.rel });
+        h += '<div class="grp-m">' + grp.sort(function (x, y) { return y.v - x.v; }).map(function (x) { return '<div class="row"><span class="grow">' + esc(x.alias) + '</span><strong class="num">' + markVal(b.type, x.v) + '</strong></div>'; }).join('') + '</div>';
+      }
+      h += '</section>';
+    });
+    if (!shown) h += '<div class="card empty">Aún no hay marcas. Aparecen al terminar una sesión con series de 1 a 10 reps y RIR 3 o menos en los básicos.</div>';
+    h += '<h2 class="sec">Grupo</h2><section class="card stack">';
+    if (g.error === 'out' || !window.fuerzaCloud) h += '<div>Inicia sesión en la franja de arriba para ver el grupo.</div>';
+    else if (g.error) h += '<div>Sin conexión con el grupo.</div><button class="btn sm" data-a="groupReload">Reintentar</button>';
+    else if (!g.rows) h += '<div class="faint">Cargando el grupo…</div>';
+    else if (me) h += '<div>Compartes tus marcas como <strong>' + esc(me.alias) + '</strong>.' + (others.length ? '' : ' Todavía no comparte nadie más.') + '</div><button class="btn sm" data-a="groupLeave">Dejar de compartir</button>';
+    else h += '<div>' + (others.length ? 'Comparten: ' + esc(others.map(function (r) { return r.alias; }).join(', ')) + '. ' : '') + 'Tú no compartes tus marcas.</div><div class="field"><label for="g-alias">Alias que verá el grupo</label><input id="g-alias" maxlength="20" autocomplete="off"></div><button class="btn primary" data-a="groupJoin">Compartir mis marcas</button>';
+    h += '<p class="faint" style="margin:0">El grupo ve tu alias, la relación con tu peso (en dominadas, el lastre) y la fecha. No ve kilos en los demás ejercicios, tu peso, tus sesiones ni tus notas.</p></section>';
+    return h + '<p class="faint">Marca = mejor e1RM con series efectivas de 1 a 10 reps y RIR 3 o menos. Es una estimación, no un máximo real.</p></div>';
+  }
+
   /* ---------- Volumen ---------- */
   function volView() {
     var st = settings(); var cur = curWeek(); var wk = Math.min(S.volWeek || cur, cur);
@@ -1628,7 +1818,7 @@ window.FUERZA_CONFIG = {
       var band = t ? '<span class="band" style="left:' + (t[0] / scale * 100) + '%;width:' + ((t[1] - t[0]) / scale * 100) + '%"></span>' : '';
       return '<div class="vol"><span class="g">' + esc(g) + (t ? ' <span class="faint">objetivo ' + t[0] + '–' + t[1] + '</span>' : '') + '</span><span class="track">' + band + '<span class="bar" style="width:' + (val / scale * 100) + '%"></span></span><span class="v">' + E.fmtKg(val) + '</span>' + pill + '</div>';
     }
-    h += '<section class="card">' + withT.map(rowH).join('') + '</section>';
+    if (withT.length) h += '<section class="card">' + withT.map(rowH).join('') + '</section>';
     if (without.length) h += '<h2 class="sec">Sin objetivo</h2><section class="card">' + without.map(rowH).join('') + '</section>';
     h += '<p class="faint">Series efectivas. Grupo principal = 1 serie, secundarios = 0,5. La franja verde es el objetivo; cámbialo en Ajustes.</p></div>';
     return h;
@@ -1703,7 +1893,7 @@ window.FUERZA_CONFIG = {
       var t = st.targets[g] || ['', ''];
       return '<div class="settings-row" style="grid-template-columns:minmax(0,1fr) 64px 64px"><span class="small">' + esc(g) + '</span><input aria-label="Mínimo ' + esc(g) + '" inputmode="numeric" value="' + t[0] + '" data-c="target" data-g="' + esc(g) + '" data-f="0" placeholder="—"><input aria-label="Máximo ' + esc(g) + '" inputmode="numeric" value="' + t[1] + '" data-c="target" data-g="' + esc(g) + '" data-f="1" placeholder="—"></div>';
     }).join('') + '<p class="faint">Vacío = sin objetivo, solo se cuenta.</p></section>';
-    h += '<h2 class="sec">Datos</h2><section class="card stack"><div class="faint">' + sessionsArr().length + ' sesiones · esquema v' + (S.meta ? S.meta.schemaVersion : E.SCHEMA_VERSION) + '. Guardado en tu cuenta de Claude; la exportación es tu copia de seguridad.</div>';
+    h += '<h2 class="sec">Datos</h2><section class="card stack"><div class="faint">' + sessionsArr().length + ' sesiones · esquema v' + (S.meta ? S.meta.schemaVersion : E.SCHEMA_VERSION) + '. Se guardan en este dispositivo y, si has iniciado sesión, en tu cuenta. La exportación es tu copia de seguridad.</div>';
     h += '<div class="btns"><button class="btn" data-a="exportJson">Exportar JSON</button><button class="btn" data-a="exportCsv">Exportar CSV</button></div>';
     h += '<div class="btns"><label class="btn">Importar JSON<input type="file" accept=".json,application/json" data-c="importJson" hidden></label><label class="btn">Importar CSV<input type="file" accept=".csv,text/csv,text/plain" data-c="importCsv" hidden></label></div>';
     h += '<p class="faint" style="margin:0">JSON: copia completa (reemplaza todo al importar). CSV: una fila por serie (fecha;dia;ejercicio;serie;kg;reps;rir;efectiva;dolor;nota); al importar se añaden las sesiones.</p></section>';
@@ -1798,7 +1988,16 @@ window.FUERZA_CONFIG = {
   function go(route) { S.route = route; S.editSet = null; S.overrideOpen = null; render(); }
 
   var A = {
-    tab: function (el) { S.tab = el.dataset.v; lsSet('fz-tab', S.tab); S.route = null; render(); },
+    tab: function (el) { S.tab = el.dataset.v; lsSet('fz-tab', S.tab); S.route = null; render(); if (S.tab === 'marks') loadGroup(); },
+    groupReload: function () { loadGroup(); },
+    groupJoin: function () {
+      var alias = document.getElementById('g-alias').value.trim();
+      if (!alias || alias.length > 20) return toast('Pon un alias de 1 a 20 letras.');
+      groupDo(window.fuerzaCloud.group.save(alias, M.shared(myMarks())), 'Ya compartes tus marcas.');
+    },
+    groupLeave: function () {
+      ask('¿Dejar de compartir?', 'Tus marcas desaparecen de la vista del grupo. Aquí las sigues teniendo.', 'Dejar de compartir', function () { groupDo(window.fuerzaCloud.group.leave(), 'Ya no compartes tus marcas.'); });
+    },
     back: function () {
       var r = S.route;
       if (r && r.name === 'exEdit' && r.backTo === 'session') { go({ name: 'session', id: r.sessionId }); return; }
@@ -1849,7 +2048,10 @@ window.FUERZA_CONFIG = {
         saveDrafts();
       } else { e.sets[r.j] = set; S.editSet = null; S.editRow = null; }
       if (s.status === 'done') recomputeRecs(s);
+      var before = r.kind === 'd' ? M.compute(E, sessionsArr(), S.body, s.id) : null;
       saveSession(s); render();
+      var won = before ? M.beaten(before, M.compute(E, sessionsArr(), S.body, s.id)) : [];
+      if (won.length) toast('🏆 ' + won.map(markText).join(' · '));
     },
     editSet: function (el) { S.editSet = { s: S.route.id, i: +el.dataset.i, j: +el.dataset.j }; S.editRow = null; render(); },
     cancelEdit: function () { S.editSet = null; S.editRow = null; render(); },
@@ -1906,7 +2108,7 @@ window.FUERZA_CONFIG = {
       var doit = function () {
         s.status = 'done'; s.finishedAt = Date.now();
         S.sessions[s.id] = s; recomputeRecs(s); delete S.drafts[s.id]; saveDrafts();
-        saveSession(s); go({ name: 'summary', id: s.id });
+        saveSession(s); go({ name: 'summary', id: s.id }); loadGroup();
       };
       if (unsaved) ask('¿Terminar la sesión?', 'Quedan ' + unsaved + ' series sin guardar (sin ✓). No se registrarán.', 'Terminar', doit); else doit();
     },
@@ -2231,7 +2433,7 @@ window.FUERZA_CONFIG = {
     bar.textContent = s[0]; bar.classList.toggle('bad', s[1]);
     if (!dlg.open) { view = ''; return; }
     const v = st.broken ? 'broken' : !st.configured ? 'off' : !st.email ? 'login' : st.ask ? 'ask' : 'on';
-    if (v === 'login' && view === 'login') return; // no borrar lo que se está escribiendo
+    if ((v === 'login' && view === 'login') || (v === 'on' && view === 'pass')) return; // no borrar lo que se está escribiendo
     view = v;
     const box = [el('h2', { textContent: 'Copia en la nube' })];
     if (v === 'broken') box.push(p('No escribas datos nuevos. Cierra la app y vuelve a abrirla; si sigue igual, no borres los datos del navegador.'));
@@ -2241,12 +2443,21 @@ window.FUERZA_CONFIG = {
       const msg = p('', 'cloud-msg'), go = el('button', { type: 'submit', className: 'btn primary', textContent: 'Iniciar sesión' });
       msg.setAttribute('role', 'alert');
       const form = el('form', {}, [el('label', {}, ['Email', email]), el('label', {}, ['Contraseña', pass]), msg, go]);
-      form.onsubmit = async ev => {
-        ev.preventDefault(); go.disabled = true; msg.textContent = '';
-        try { await cloud.signIn(email.value.trim(), pass.value); }
-        catch (e) { msg.textContent = e && e.status === 400 ? 'Email o contraseña incorrectos.' : e && e.status ? 'Supabase responde con error ' + e.status + '.' : 'Sin conexión. Inténtalo de nuevo.'; }
-        go.disabled = false;
+      const swap = button('Quitar esos datos de aquí y entrar', 'danger', () => enter(true)); swap.hidden = true;
+      form.append(swap);
+      const enter = async replace => {
+        go.disabled = swap.disabled = true; msg.textContent = ''; swap.hidden = true;
+        try { await cloud.signIn(email.value.trim(), pass.value, replace); }
+        catch (e) {
+          if (e && e.otherAccount) {
+            swap.hidden = !!e.dirty;
+            msg.textContent = e.dirty ? 'Este dispositivo tiene ' + n(e.dirty, 'cambio', 'cambios') + ' de otra cuenta sin subir. Entra antes con esa cuenta para no perderlos.'
+              : 'Este dispositivo tiene los datos de otra cuenta. Están a salvo en la nube.';
+          } else msg.textContent = e && e.status === 400 ? 'Email o contraseña incorrectos.' : e && e.status ? 'Supabase responde con error ' + e.status + '.' : 'Sin conexión. Inténtalo de nuevo.';
+        }
+        go.disabled = swap.disabled = false;
       };
+      form.onsubmit = ev => { ev.preventDefault(); enter(false); };
       box.push(form);
     }
     if (v === 'ask') {
@@ -2256,10 +2467,23 @@ window.FUERZA_CONFIG = {
     if (v === 'on') {
       box.push(p(s[0]), p(st.email, 'faint'));
       if (st.error && st.error !== 'red') box.push(p(st.error, 'cloud-msg'));
-      box.push(button('Sincronizar ahora', 'primary', () => cloud.sync()), button('Cerrar sesión', '', () => cloud.signOut()), p('Cerrar sesión no borra los datos de este dispositivo.', 'faint'));
+      box.push(button('Sincronizar ahora', 'primary', () => cloud.sync()), button('Cambiar contraseña', '', () => { view = 'pass'; drawPass(); }), button('Cerrar sesión', '', () => cloud.signOut()), p('Cerrar sesión no borra los datos de este dispositivo.', 'faint'));
     }
     box.push(button('Cerrar', '', () => dlg.close()));
     dlg.replaceChildren(...box);
+  }
+  function drawPass() {
+    const pass = el('input', { type: 'password', autocomplete: 'new-password', minLength: 8, required: true }), msg = p('', 'cloud-msg');
+    msg.setAttribute('role', 'alert');
+    const go = el('button', { type: 'submit', className: 'btn primary', textContent: 'Guardar contraseña' });
+    const form = el('form', {}, [el('label', {}, ['Contraseña nueva (mínimo 8 caracteres)', pass]), msg, go]);
+    const back = () => { view = ''; draw(); };
+    form.onsubmit = async ev => {
+      ev.preventDefault(); go.disabled = true; msg.textContent = '';
+      try { await cloud.setPassword(pass.value); dlg.replaceChildren(el('h2', { textContent: 'Contraseña cambiada' }), button('Hecho', 'primary', back)); }
+      catch (e) { msg.textContent = e && e.status === 422 ? 'Supabase no la acepta: usa una distinta y más larga.' : e && e.status ? 'Supabase responde con error ' + e.status + '.' : 'Sin conexión. Inténtalo de nuevo.'; go.disabled = false; }
+    };
+    dlg.replaceChildren(el('h2', { textContent: 'Cambiar contraseña' }), form, button('Volver', '', back));
   }
   bar.onclick = () => { dlg.showModal(); draw(); };
   cloud.watch(s => { st = s; draw(); });
