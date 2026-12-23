@@ -1274,7 +1274,7 @@ summary { cursor: pointer; font-weight: 600; }
 
 </script>
 <script>
-window.FUERZA_VERSION = '2b16e136a6';
+window.FUERZA_VERSION = '808dc68f76';
 /* Conexión con Supabase. Los dos valores son públicos por diseño: quien protege los datos es el inicio
    de sesión y los permisos de supabase/esquema.sql. NUNCA pongas aquí una clave "secret" o "service_role".
    Vacío = la app funciona solo en este dispositivo. */
@@ -2193,19 +2193,28 @@ window.CalUI = function (h) {
     }).join('') + '</div><p class="faint">Aquí puedes juntar dos entrenos en un día. Al arrastrar, se intercambian.</p>', 'card') : '';
     return '<h2 class="sec">' + (i.date === t ? 'Hoy' : i.date < t ? 'Pendiente del ' + dayName(i.date) : dayName(i.date)) + '</h2>' + b + move;
   }
+  // Por qué esta semana no tiene carreras previstas
+  function planNote(p, m) {
+    if (!p) return '<button class="btn block" data-a="quizNew">+ Crear plan de carrera</button>';
+    var note = function (txt, btn) { return '<div class="banner info cal-p"><div>' + txt + '</div><div>' + btn + '</div></div>'; };
+    if (p.paused) return note('<strong>Plan de carrera en pausa.</strong> Por eso no salen carreras.', '<button class="btn sm" data-a="tab" data-v="run">Ir a Carrera</button>');
+    if (m < p.start) return note('<strong>Tus carreras empiezan el ' + h.fdw(p.start) + '.</strong> Esta semana el plan no tiene ninguna.', '<button class="btn primary sm" data-a="calGo" data-v="' + p.start + '">Ver esa semana</button>');
+    if (m > p.weeks[p.weeks.length - 1].start) return note('<strong>Tu plan de carrera ya ha terminado.</strong>', '<button class="btn sm" data-a="quizNew">Crear otro</button>');
+    return '';
+  }
   function view() {
     var o = state(), m = monday(), t = o.today, w = A.week(o, m), all = A.flat(w), sel = pick(all, t), now = E.weekKey(t);
     var b = '<section class="card cal"><div class="row cal-top"><button class="btn sm" data-a="calWeek" data-v="-7" aria-label="Semana anterior">‹</button><button class="grow cal-t" data-a="calWeek" data-v="0">' + h.weekLabel(m) + (m === now ? '' : '<small>Volver a esta semana</small>') + '</button><button class="btn sm" data-a="calWeek" data-v="7" aria-label="Semana siguiente">›</button></div>' +
       w.map(function (d) {
         return '<div class="cal-d' + (d.date === t ? ' today' : d.date < t ? ' past' : '') + '" data-date="' + d.date + '"><div class="cal-l"><span>' + NAMES[E.parseDate(d.date).getDay()] + '</span><b>' + E.parseDate(d.date).getDate() + '</b></div><div class="cal-i">' + (d.items.length ? d.items.map(function (i) { return item(i, sel && sel.key, t); }).join('') : '<span class="cal-r">Descanso</span>') + '</div></div>';
       }).join('') + '</section>';
+    b += planNote(o.plan, m);
     var seen = {};
     A.conflicts(o, m).forEach(function (c) {
       var txt = c.leg.date === c.run.date ? 'Pierna y tirada larga el mismo día (' + dayName(c.leg.date) + '): lo recomendable son 48 h.' : c.kind === 'larga' ? 'Pierna el ' + dayName(c.leg.date) + ' va a menos de 48 h de la tirada larga del ' + dayName(c.run.date) + '.' : 'Pierna el ' + dayName(c.leg.date) + ' va la víspera de la calidad del ' + dayName(c.run.date) + '.';
       if (!seen[txt]) { seen[txt] = 1; b += '<div class="banner warn cal-w"><div>' + txt + '</div></div>'; }
     });
     if (E.addDays(m, 6) >= t && A.changed(o, m)) b += '<button class="btn block" data-a="calRepeat">Usar estos días todas las semanas</button>';
-    if (!o.plan) b += '<button class="btn block" data-a="quizNew">+ Crear plan de carrera</button>';
     return b + (sel ? detail(o, m, sel) : '');
   }
 
@@ -2220,6 +2229,7 @@ window.CalUI = function (h) {
   }
   var actions = {
     calWeek: function (el) { var v = +el.dataset.v; S.calWeek = v ? E.addDays(monday(), v) : null; if (S.calWeek === E.weekKey(h.today())) S.calWeek = null; S.calSel = null; h.render(); },
+    calGo: function (el) { S.calWeek = E.weekKey(el.dataset.v); S.calSel = null; h.render(); window.scrollTo(0, 0); },
     calPick: function (el) {
       if (Date.now() - dropped < 400) return; // el toque con el que acaba un arrastre
       var i = A.flat(A.week(state(), monday())).filter(function (x) { return x.key === el.dataset.v; })[0]; if (!i) return;
@@ -3501,7 +3511,7 @@ window.CalUI = function (h) {
   Object.keys(RU.actions).forEach(function (k) { A[k] = RU.actions[k]; });
 
   /* ---------- calendario (src/calui.js) ---------- */
-  var CAL = window.CalUI({ S: S, esc: esc, kg: kg, today: today, weekLabel: weekLabel, settings: settings, sessionsArr: sessionsArr, icons: ICONS, fold: fold, render: render, go: go, ask: ask, toast: toast, saveMeta: saveMeta, saveRuns: saveRuns, dayCard: dayCard, runCard: RU.card, editLog: function (id) { A.logEdit({ dataset: { id: id } }); } });
+  var CAL = window.CalUI({ S: S, esc: esc, kg: kg, today: today, weekLabel: weekLabel, fdw: fdw, settings: settings, sessionsArr: sessionsArr, icons: ICONS, fold: fold, render: render, go: go, ask: ask, toast: toast, saveMeta: saveMeta, saveRuns: saveRuns, dayCard: dayCard, runCard: RU.card, editLog: function (id) { A.logEdit({ dataset: { id: id } }); } });
   Object.keys(CAL.actions).forEach(function (k) { A[k] = CAL.actions[k]; });
 
   /* ================= eventos ================= */
