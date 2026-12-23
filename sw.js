@@ -1,6 +1,6 @@
 // Service worker: la app abre sin conexión. Solo guarda archivos de la app, nunca datos de entrenamiento.
 // build.js sustituye los valores de CACHE y FONTS_CSS. Cada versión publicada se usa en la siguiente apertura.
-const CACHE = 'fuerza-app-f9b221d4e8';
+const CACHE = 'fuerza-app-06aea45604';
 const FONT_CACHE = 'fuerza-fonts-v1';
 const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap';
 const SHELL = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
@@ -19,10 +19,14 @@ async function cacheFonts() {
   } catch (e) { /* sin fuentes */ }
 }
 
+async function saveShell() {
+  const cache = await caches.open(CACHE);
+  await cache.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })));
+}
+
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
-    const cache = await caches.open(CACHE);
-    await cache.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })));
+    await saveShell();
     await self.skipWaiting(); // seguro: la página es un solo archivo y no se recarga sola
   })());
 });
@@ -50,6 +54,10 @@ self.addEventListener('fetch', event => {
   if (new URL(req.url).origin !== self.location.origin) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    return (await cache.match(req.mode === 'navigate' ? './' : req)) || fetch(req);
+    const hit = await cache.match(req.mode === 'navigate' ? './' : req);
+    if (hit) return hit;
+    // Otra app del mismo github.io puede haber borrado esta caché: se rehace en cuanto hay conexión.
+    if (req.mode === 'navigate') event.waitUntil(saveShell().catch(() => { }));
+    return fetch(req);
   })());
 });
