@@ -927,7 +927,7 @@ summary { cursor: pointer; font-weight: 600; }
 
 </script>
 <script>
-/* Plan de carrera: generador, ritmos, ajustes y lectura de archivos. Puro (sin DOM). Reglas validadas el 23 dic 2026, ver docs/ESPECIFICACION.md. */
+/* Plan de carrera: generador, ritmos, ajustes y lectura de archivos. Puro (sin DOM). Reglas validadas el 23 y 24 dic 2026, ver docs/ESPECIFICACION.md y docs/EVIDENCIA.md. */
 (function (root) {
   'use strict';
   var E = typeof module !== 'undefined' && module.exports ? require('./engine.js') : root.Engine;
@@ -944,12 +944,15 @@ summary { cursor: pointer; font-weight: 600; }
   // Caminar-correr: [repeticiones, min corriendo, min andando]
   var WALK = [[8, 1, 2], [8, 1.5, 2], [6, 2.5, 2], [5, 4, 2], [4, 6, 2], [3, 8, 2], [2, 12, 2], [1, 30, 0]];
 
+  function tenth(x) { return Math.floor(x * 10 + 1e-6) / 10; }
   function half(x) { return Math.floor(x * 2 + 1e-6) / 2; }
   function dow(date) { return E.parseDate(date).getDay(); }
   function pos(d) { return (d + 6) % 7; } // lunes = 0
   function growth(km) { return km < 15 ? 0.10 : km <= 40 ? 0.08 : 0.06; }
-  // Tope de la larga sobre la más larga de las 4 últimas semanas
-  function longCap(ref) { return Math.max(ref * 1.1, ref + 1); }
+  // Tope de la larga: +10 % sobre la más larga de las 4 últimas semanas
+  function longCap(ref) { return ref * 1.1; }
+  // Km de cada semana de tapering frente a la última de carga; la última no cuenta la carrera
+  var TAPER = { 1: [0.5], 2: [0.55, 0.45] };
   function fmtClock(s) { s = Math.round(s); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (x < 10 ? '0' : '') + x; }
   function parseTime(t) {
     var p = String(t || '').trim().replace(/[.,'’]/g, ':').split(':');
@@ -988,11 +991,11 @@ summary { cursor: pointer; font-weight: 600; }
         if (grown) load = Math.min(cap, load * (1 + up));
         grown = true;
         l = Math.min(i === 1 ? ref : longCap(ref), load * SHARE[daysFor(load, a.days)], Math.max(g.peak, 0));
-        l = half(l);
+        l = tenth(l);
         // ninguna sesión puede superar a la larga: si no cabe, manda la larga
         load = Math.min(load, l * daysFor(load, a.days)); v = load;
       }
-      l = Math.max(half(l), 1); hist.push(l);
+      l = Math.max(tenth(l), 1); hist.push(l);
       out.push({ v: v, l: l, deload: de });
     }
     return out;
@@ -1073,10 +1076,16 @@ summary { cursor: pointer; font-weight: 600; }
       var date = E.addDays(start, pos(d)); return { id: date, date: date, type: 'cc', zone: 'suave', title: x[2] ? 'Caminar-correr' : '30 minutos seguidos', text: text, min: t, km: null };
     }) };
   }
-  function raceWeek(f, start, n, load, l) {
-    var free = f.days.filter(function (d) { var x = E.addDays(start, pos(d)); return x < E.addDays(f.date, -1); });
-    var km = Math.max(1, Math.min(l, 8, half(load * 0.35 / Math.max(1, free.length))));
-    var ss = free.map(function (d, i) { var s = easy(km, i === 0); s.date = E.addDays(start, pos(d)); s.id = s.date; return s; });
+  // v: km antes de la carrera. Conserva los días y, si cabe, una sesión corta a ritmo de carrera a 3 días o más.
+  function raceWeek(f, start, n, v, l, qn) {
+    var free = f.days.filter(function (d) { var x = E.addDays(start, pos(d)); return x < E.addDays(f.date, -1); }).slice(0, Math.max(1, Math.floor(v))); // con muy pocos km, menos días
+    // si la carrera es entre semana quedan menos días: no se juntan sus km
+    var km = Math.max(1, Math.min(l || 8, 8, half(v / Math.max(1, free.length, f.days.length - 1))));
+    var lastLong = E.addDays(start, pos(f.longDay) - 7), qd = qn >= QUALITY_FROM && km >= 4 ? free.filter(function (d) {
+      var x = E.addDays(start, pos(d));
+      return E.daysBetween(x, f.date) >= 3 && E.daysBetween(lastLong, x) >= 2 && !(f.legDays || []).some(function (y) { return after(y, d) === 1; });
+    }).sort(function (x, y) { return pos(x) - pos(y); }).pop() : undefined;
+    var ss = free.map(function (d, i) { var s = d === qd ? Object.assign(quality('carrera', km), { km: km }) : easy(km, i === 0); s.date = E.addDays(start, pos(d)); s.id = s.date; return s; });
     ss.push({ id: f.date, date: f.date, type: 'carrera', zone: 'carrera', title: GOALS[f.goal].name, text: f.aim === 'marca' ? 'Sal a ritmo de carrera, sin adelantarte en los primeros kilómetros' : 'Sal más suave de lo que te pida el cuerpo. Objetivo: acabar', km: GOALS[f.goal].d });
     return finish({ start: start, n: n, phase: 'Carrera', deload: false, sessions: ss });
   }
@@ -1126,8 +1135,8 @@ summary { cursor: pointer; font-weight: 600; }
     if (f.date) {
       var top = maxLong(r, { long: 0 });
       for (i = g.taper; i >= 1; i--) {
-        var n = N - i + 1, st = E.addDays(start, (n - 1) * 7), tl = Math.max(1, half(Math.min(top * 0.65, load * 0.7 * SHARE[daysFor(load * 0.7, a.days)])));
-        weeks.push(i === 1 ? raceWeek(f, st, n, load, tl) : buildWeek({ f: f, start: st, n: n, v: load * 0.7, l: tl, qn: n - pre, phase: 'Tapering' }));
+        var n = N - i + 1, st = E.addDays(start, (n - 1) * 7), tv = load * TAPER[g.taper][g.taper - i], tl = Math.max(1, half(Math.min(top * 0.65, tv * SHARE[daysFor(tv, a.days)])));
+        weeks.push(i === 1 ? raceWeek(f, st, n, tv, top, n - pre) : buildWeek({ f: f, start: st, n: n, v: tv, l: tl, qn: n - pre, phase: 'Tapering' }));
       }
     } else if (f.goal !== 'base') notes.push('Sin fecha: al acabar este plan ya puedes correr ' + (f.goal === 'media' ? 'la media' : 'el ' + g.name) + '. Cuando tengas carrera, rehazlo con la fecha para incluir el tapering.');
     if (f.test && f.test.date && E.daysBetween(f.test.date, today) > 90) notes.push('Tu test tiene más de 3 meses: repítelo pronto para afinar los ritmos.');
@@ -1177,7 +1186,7 @@ summary { cursor: pointer; font-weight: 600; }
     if (s && s.date >= today && !doneLog(logs, s) && w.n > 1) {
       var ref = longest(logs, E.addDays(s.date, -28), today);
       if (E.daysBetween(plan.createdAt, today) <= 28) ref = Math.max(ref, plan.form.long || 0);
-      var cap = half(longCap(ref));
+      var cap = tenth(longCap(ref));
       if (ref > 0 && s.km > cap && !h['long:' + s.id]) out.push({ kind: 'long', key: 'long:' + s.id, session: s, km: cap, ref: ref });
     }
     return out;
@@ -1274,7 +1283,7 @@ summary { cursor: pointer; font-weight: 600; }
 
 </script>
 <script>
-window.FUERZA_VERSION = '808dc68f76';
+window.FUERZA_VERSION = '6ac8b236d9';
 /* Conexión con Supabase. Los dos valores son públicos por diseño: quien protege los datos es el inicio
    de sesión y los permisos de supabase/esquema.sql. NUNCA pongas aquí una clave "secret" o "service_role".
    Vacío = la app funciona solo en este dispositivo. */
@@ -1832,7 +1841,8 @@ window.FUERZA_CONFIG = {
     return res;
   }
 
-  // Avisos con las reglas validadas: pierna a 48 h o más tras la larga y nunca la víspera de calidad.
+  // Avisos con las reglas validadas: pierna a 48 h o más tras la larga, nunca la víspera de calidad
+  // y, si coincide con cualquier carrera el mismo día, separadas 3 h o más.
   function conflicts(o, monday) {
     var out = [], all = [];
     [-7, 0, 7].forEach(function (n) { all = all.concat(flat(week(o, E.addDays(monday, n)))); });
@@ -1844,6 +1854,7 @@ window.FUERZA_CONFIG = {
         var here = function (i) { return i.date >= monday && i.date <= end; }; if (!here(leg) && !here(run)) return;
         var d = E.daysBetween(run.date, leg.date);
         if ((ty(run) === 'larga' || ty(run) === 'carrera') && d >= 0 && d < 2) out.push({ kind: 'larga', leg: leg, run: run });
+        else if (d === 0) out.push({ kind: 'mismo', leg: leg, run: run });
         if (ty(run) === 'calidad' && d === -1) out.push({ kind: 'calidad', leg: leg, run: run });
       });
     });
@@ -2211,7 +2222,7 @@ window.CalUI = function (h) {
     b += planNote(o.plan, m);
     var seen = {};
     A.conflicts(o, m).forEach(function (c) {
-      var txt = c.leg.date === c.run.date ? 'Pierna y tirada larga el mismo día (' + dayName(c.leg.date) + '): lo recomendable son 48 h.' : c.kind === 'larga' ? 'Pierna el ' + dayName(c.leg.date) + ' va a menos de 48 h de la tirada larga del ' + dayName(c.run.date) + '.' : 'Pierna el ' + dayName(c.leg.date) + ' va la víspera de la calidad del ' + dayName(c.run.date) + '.';
+      var txt = c.kind === 'mismo' ? 'Pierna y carrera el mismo día (' + dayName(c.leg.date) + '): sepáralas 3 h o más.' : c.leg.date === c.run.date ? 'Pierna y tirada larga el mismo día (' + dayName(c.leg.date) + '): lo recomendable son 48 h. Si no puedes, sepáralas 3 h o más.' : c.kind === 'larga' ? 'Pierna el ' + dayName(c.leg.date) + ' va a menos de 48 h de la tirada larga del ' + dayName(c.run.date) + '.' : 'Pierna el ' + dayName(c.leg.date) + ' va la víspera de la calidad del ' + dayName(c.run.date) + '.';
       if (!seen[txt]) { seen[txt] = 1; b += '<div class="banner warn cal-w"><div>' + txt + '</div></div>'; }
     });
     if (E.addDays(m, 6) >= t && A.changed(o, m)) b += '<button class="btn block" data-a="calRepeat">Usar estos días todas las semanas</button>';
