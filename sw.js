@@ -1,6 +1,6 @@
 // Service worker: la app abre sin conexión. Solo guarda archivos de la app, nunca datos de entrenamiento.
 // build.js sustituye los valores de CACHE y FONTS_CSS. Cada versión publicada se usa en la siguiente apertura.
-const CACHE = 'fuerza-app-bc7d2377b1';
+const CACHE = 'fuerza-app-ab7762ded3';
 const FONT_CACHE = 'fuerza-fonts-v1';
 const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap';
 const SHELL = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];

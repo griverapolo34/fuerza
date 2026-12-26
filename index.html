@@ -324,6 +324,14 @@ summary { cursor: pointer; font-weight: 600; }
 .cloud-msg { color: var(--down); }
 .cloud-msg:empty { display: none; }
 
+/* Biseries */
+.btns.two { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; } .btns.two .btn { padding-inline: 8px; }
+.ss { display: flex; flex-direction: column; gap: 8px; border-left: 3px solid var(--accent); padding-left: 9px; }
+.ss .card.ex { scroll-margin-top: 70px; }
+.ss-h { display: flex; align-items: center; gap: 10px; font-size: 15px; } .ss-w { font-size: 13.5px; color: var(--fatigue); }
+.li .n.wrap { white-space: normal; display: block; }
+.ex-foot > .row { gap: 6px; } .ex-foot > .row .btn.sm { padding-inline: 8px; flex: 1 1 auto; }
+
 </style>
 </head>
 <body>
@@ -333,7 +341,7 @@ summary { cursor: pointer; font-weight: 600; }
 (function (root) {
   'use strict';
 
-  var SCHEMA_VERSION = 3;
+  var SCHEMA_VERSION = 4;
 
   var GROUPS = ['Pecho', 'Espalda', 'Deltoides anterior', 'Deltoides lateral', 'Deltoides posterior',
     'Bíceps', 'Tríceps', 'Antebrazo', 'Cuádriceps', 'Glúteo', 'Isquios', 'Gemelo', 'Aductores', 'Core'];
@@ -805,7 +813,7 @@ summary { cursor: pointer; font-weight: 600; }
 
   /* ---------- migraciones ---------- */
   // Devuelve state con meta migrada; state.changed = true si hay que guardarla.
-  // v2 → v3 solo si se pasa state.runs: la app lo hace después de exportar una copia.
+  // v2 → v3 solo si se pasa state.runs, y v3 → v4 solo si además se pasa state.body: la app lo hace después de exportar una copia.
   function migrate(state, todayStr, weeks) {
     if (!state.meta) return state;
     var v = state.meta.schemaVersion || 1;
@@ -830,6 +838,10 @@ summary { cursor: pointer; font-weight: 600; }
       state.runs.logs = state.runs.logs || [];
       if (state.runs.plan === undefined) state.runs.plan = null;
       v = 3; state.changed = true;
+    }
+    if (v === 3 && state.body) {
+      // v3 → v4: campos opcionales. entries[].ss en las sesiones (biserie) y fat, muscle y smm en body.entries. Lo guardado no cambia.
+      v = 4; state.changed = true;
     }
     state.meta.schemaVersion = v;
     return state;
@@ -1289,7 +1301,7 @@ summary { cursor: pointer; font-weight: 600; }
 
 </script>
 <script>
-window.FUERZA_VERSION = 'bc7d2377b1';
+window.FUERZA_VERSION = 'ab7762ded3';
 /* Conexión con Supabase. Los dos valores son públicos por diseño: quien protege los datos es el inicio
    de sesión y los permisos de supabase/esquema.sql. NUNCA pongas aquí una clave "secret" o "service_role".
    Vacío = la app funciona solo en este dispositivo. */
@@ -1964,6 +1976,81 @@ window.FUERZA_CONFIG = {
 
 </script>
 <script>
+/* Biseries: qué ejercicios conviene juntar y qué toca después de cada serie. Puro (sin DOM).
+   No interviene en las cargas: las series de una biserie cuentan igual que las demás. */
+(function (root) {
+  'use strict';
+  var LOWER = { 'Cuádriceps': 1, 'Glúteo': 1, 'Isquios': 1, 'Gemelo': 1, 'Aductores': 1 };
+  var ANTAG = [['Pecho', 'Espalda'], ['Bíceps', 'Tríceps'], ['Cuádriceps', 'Isquios'], ['Deltoides anterior', 'Deltoides posterior']];
+
+  function muscles(x) { return [x.group].concat(x.secondary || []).filter(Boolean); }
+  function shared(a, b) { var m = muscles(b); return muscles(a).filter(function (g) { return m.indexOf(g) >= 0; }); }
+  // Básico pesado de pierna (sentadilla, peso muerto, hip thrust…): mejor solo.
+  function heavyLeg(x) { return !!LOWER[x.group] && x.repMax <= 10 && !x.unilateral; }
+  function antagonists(a, b) { return ANTAG.some(function (p) { return (p[0] === a.group && p[1] === b.group) || (p[1] === a.group && p[0] === b.group); }); }
+
+  // { score, why } o null si no se recomienda. gap: puestos que los separan en la sesión.
+  function rate(a, b, gap) {
+    if (!a.group || !b.group || a.id === b.id || heavyLeg(a) || heavyLeg(b) || shared(a, b).length) return null;
+    var upLow = !!LOWER[a.group] !== !!LOWER[b.group] && a.group !== 'Core' && b.group !== 'Core';
+    var r = antagonists(a, b) ? { score: 10, why: 'Antagonistas' } : upLow ? { score: 6, why: 'Tren superior e inferior' } : { score: 4, why: 'Músculos distintos' };
+    if (a.equipment === b.equipment && a.equipment !== 'Mancuernas') r.score -= 1; // hay que cambiar el mismo aparato entre series
+    r.score -= 0.5 * Math.max(0, (gap || 1) - 1);
+    return r.score > 0 ? r : null;
+  }
+  // Aviso al juntar a mano dos ejercicios que la app no juntaría.
+  function warning(a, b) {
+    var s = shared(a, b);
+    if (s.length) return 'Los dos trabajan ' + s.join(' y ').toLowerCase() + ': harás menos repeticiones en el segundo, y eso puede bajar su carga recomendada.';
+    var h = heavyLeg(a) ? a : heavyLeg(b) ? b : null;
+    return h ? h.name + ' es un básico pesado de pierna: mejor hacerlo solo.' : '';
+  }
+  // list: [{ i, ex }] en el orden de la sesión → parejas [{ a, b, why }] con la mejor suma posible.
+  function recommend(list) {
+    var L = list.slice(0, 14), memo = {};
+    function best(mask) {
+      if (memo[mask]) return memo[mask];
+      var i = 0; while (i < L.length && mask & (1 << i)) i++;
+      if (i >= L.length) return { score: 0, pairs: [] };
+      var out = best(mask | (1 << i));
+      for (var j = i + 1; j < L.length; j++) {
+        if (mask & (1 << j)) continue;
+        var r = rate(L[i].ex, L[j].ex, j - i); if (!r) continue;
+        var q = best(mask | (1 << i) | (1 << j));
+        if (q.score + r.score > out.score) out = { score: q.score + r.score, pairs: [{ a: L[i].i, b: L[j].i, why: r.why }].concat(q.pairs) };
+      }
+      return (memo[mask] = out);
+    }
+    return best(0).pairs;
+  }
+  // Tras guardar una serie efectiva: 'pareja' (sin descanso) o 'descanso'.
+  function next(mine, other, otherPending) { return other < mine && otherPending > 0 ? 'pareja' : 'descanso'; }
+  // Orden nuevo (posiciones antiguas) con b justo detrás de a en cada pareja.
+  function join(n, pairs) {
+    var after = {}, moved = {}, out = [];
+    pairs.forEach(function (p) { after[p.a] = p.b; moved[p.b] = 1; });
+    for (var i = 0; i < n; i++) if (!moved[i]) { out.push(i); if (after[i] != null) out.push(after[i]); }
+    return out;
+  }
+  // Orden nuevo al mover el puesto i hacia dir (−1 o 1). keys[i]: id de su biserie o null. Las biseries se mueven enteras.
+  function move(keys, i, dir) {
+    var idx = keys.map(function (k, n) { return n; }), j = i + dir;
+    if (j < 0 || j >= keys.length) return idx;
+    if (keys[i] && keys[i] === keys[j]) { idx[i] = j; idx[j] = i; return idx; }
+    var blocks = [], at = {}, bi = 0;
+    keys.forEach(function (k, n) { if (k && at[k] != null) blocks[at[k]].push(n); else { if (k) at[k] = blocks.length; blocks.push([n]); } });
+    blocks.forEach(function (b, n) { if (b.indexOf(i) >= 0) bi = n; });
+    var t = bi + dir; if (!blocks[t]) return idx;
+    var x = blocks[t]; blocks[t] = blocks[bi]; blocks[bi] = x;
+    return [].concat.apply([], blocks);
+  }
+
+  var api = { rate: rate, warning: warning, recommend: recommend, next: next, join: join, move: move };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Superset = api;
+})(this);
+
+</script>
+<script>
 /* Pestaña Carrera: semana, plan, progreso, cuestionario y registro. app.js le pasa el estado y sus utilidades en h. */
 window.RunUI = function (h) {
   'use strict';
@@ -1980,23 +2067,24 @@ window.RunUI = function (h) {
   function wk() { return S.runWeek || E.weekKey(h.today()); }
   function seg(list, cur, action, extra) { return '<div class="seg seg-w">' + list.map(function (x) { return '<button data-a="' + action + '" data-v="' + x[0] + '"' + (extra || '') + ' aria-pressed="' + (String(cur) === String(x[0])) + '">' + x[1] + '</button>'; }).join('') + '</div>'; }
 
-  /* ---------- copia antes de migrar a v3 ---------- */
-  function migrate(cb) {
-    var m = E.migrate({ meta: h.clone(S.meta), runs: h.clone(S.runs) }, h.today(), S.weeks);
+  /* ---------- copia antes de migrar (v3: carrera; v4: biseries y composición corporal) ---------- */
+  function migrate(cb, v) {
+    var st = { meta: h.clone(S.meta), runs: h.clone(S.runs) }; if (v > 3) st.body = h.clone(S.body);
+    var m = E.migrate(st, h.today(), S.weeks);
     S.meta = m.meta; S.runs = m.runs; h.saveRuns(); h.saveMeta(); cb();
   }
-  function ready(cb) {
-    if (S.meta.schemaVersion >= 3) return cb();
-    if (S.copyShown) return h.ask('¿Has guardado la copia?', 'Si ya tienes el archivo o el texto a salvo, seguimos.', 'Sí, seguir', function () { migrate(cb); });
-    h.ask('Antes, guarda una copia', 'Es la primera vez que usas el plan y el registro de carreras, y cambia el formato de los datos. Se descarga una copia completa por seguridad. No se borra nada.', 'Guardar copia y seguir', function () {
-      h.exportCopy(function () { migrate(cb); h.render(); }, function () { S.copyShown = true; h.toast('Guarda la copia y vuelve a pulsar el botón.'); });
+  function ready(cb, v, what) {
+    v = v || 3; if (S.meta.schemaVersion >= v) return cb();
+    if (S.copyShown) return h.ask('¿Has guardado la copia?', 'Si ya tienes el archivo o el texto a salvo, seguimos.', 'Sí, seguir', function () { S.copyShown = false; migrate(cb, v); });
+    h.ask('Antes, guarda una copia', 'Es la primera vez que usas ' + (what || 'el plan y el registro de carreras') + ', y cambia el formato de los datos. Se descarga una copia completa por seguridad. No se borra nada.', 'Guardar copia y seguir', function () {
+      h.exportCopy(function () { migrate(cb, v); h.render(); }, function () { S.copyShown = true; h.toast('Guarda la copia y vuelve a pulsar el botón.'); });
     });
   }
 
   /* ---------- vista ---------- */
   function view() {
     var s = S.runSeg || 'sem';
-    var b = h.top('Carrera') + '<div class="stack">' + seg([['sem', 'Semana'], ['plan', 'Plan'], ['prog', 'Evolución'], ['peso', 'Peso']], s, 'runSeg');
+    var b = h.top('Carrera') + '<div class="stack">' + seg([['sem', 'Semana'], ['plan', 'Plan'], ['prog', 'Evolución'], ['peso', 'Cuerpo']], s, 'runSeg');
     return b + (s === 'plan' ? planView() : s === 'prog' ? progView() : s === 'peso' ? h.bodyCard() : weekView()) + '</div>';
   }
   function cta() {
@@ -2264,7 +2352,7 @@ window.RunUI = function (h) {
     if (c === 'rl' && (f === 'km' || f === 's')) { var k = h.num(o.km), t = R.parseTime(o.s), e = document.getElementById('rl-pace'); if (e) e.textContent = k > 0 && t > 0 ? 'Ritmo medio: ' + R.fmtClock(t / k) + '/km' : 'El ritmo sale solo.'; }
     return true;
   }
-  return { view: view, card: function (s) { return sessionCard(s, pcs()); }, paces: pcs, quizView: quizView, logView: logView, actions: A, onField: onField };
+  return { ready: ready, view: view, card: function (s) { return sessionCard(s, pcs()); }, paces: pcs, quizView: quizView, logView: logView, actions: A, onField: onField };
 };
 
 </script>
@@ -2799,9 +2887,14 @@ window.CalUI = function (h) {
     h += '<div class="row wrap"><div class="field" style="width:11em"><label for="s-date">Fecha</label><input id="s-date" type="date" value="' + s.date + '" data-c="sessDate"></div>' +
       (s.status === 'done' ? '<span class="chip c-mantener plain">Terminada' + (mins ? ' · ' + DU.fmt(mins) : '') + '</span>' : '') + (s.deload ? '<span class="chip c-descarga">Descarga</span>' : '') + '</div>';
     if (s.deload) h += '<div class="banner info"><div><strong>Sesión de descarga:</strong> mitad de series, misma carga, RIR ' + settings().deloadRirMin + ' o más. No cuenta para progresar.</div></div>';
-    if (s.status === 'open' && s.entries.length > 1) h += '<button class="btn block" data-a="order">↑↓ Ordenar ejercicios</button>';
+    if (s.status === 'open' && s.entries.length) h += '<div class="btns two"><button class="btn" data-a="ssOpen">⇄ Hacer en biseries</button>' + (s.entries.length > 1 ? '<button class="btn" data-a="order">↑↓ Ordenar</button>' : '') + '</div>';
     if (s.status === 'open') h += warmCards(s);
-    s.entries.forEach(function (e, i) { h += entryCard(s, e, i); });
+    var nss = 0;
+    s.entries.forEach(function (e, i) {
+      var p = mateOf(s, i);
+      if (p < 0) h += entryCard(s, e, i);
+      else if (p > i) h += ssHead(s, i, p, ++nss) + entryCard(s, e, i) + entryCard(s, s.entries[p], p) + '</section>';
+    });
     h += '<button class="btn block" data-a="addEntry">+ Añadir ejercicio</button>';
     h += '<div class="field"><label for="s-note">Nota de la sesión</label><textarea id="s-note" rows="2" data-c="sessNote" placeholder="Sueño, horario, sensaciones…">' + esc(s.note || '') + '</textarea></div>';
     if (s.status === 'open') h += '<button class="btn primary block" data-a="finish">Terminar sesión y ver recomendaciones</button>';
@@ -2810,6 +2903,49 @@ window.CalUI = function (h) {
     h += '</div>';
     return h;
   }
+  /* Biseries: las dos entradas de la sesión comparten e.ss. Van seguidas y se descansa al terminar las dos. */
+  var SS = window.Superset;
+  function mateOf(s, i) { var k = s.entries[i].ss; if (!k) return -1; for (var j = 0; j < s.entries.length; j++) if (j !== i && s.entries[j].ss === k) return j; return -1; }
+  function pairRest(s, i, j) { return Math.max(restOf(exOf(s.entries[i].exerciseId)), restOf(exOf(s.entries[j].exerciseId))); }
+  function mmss(x) { return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); }
+  function ssHead(s, i, j, n) {
+    var w = SS.warning(exOf(s.entries[i].exerciseId), exOf(s.entries[j].exerciseId));
+    return '<section class="ss" aria-label="Biserie ' + n + '"><div class="ss-h"><span class="grow"><b>Biserie ' + n + '</b>' + (s.status === 'open' ? '<span class="faint"> · seguidos y luego ' + mmss(pairRest(s, i, j)) + '</span>' : '') + '</span>' +
+      (s.status === 'open' ? '<button class="link" data-a="ssSplit" data-i="' + i + '">Separar</button>' : '') + '</div>' + (w && s.status === 'open' ? '<div class="ss-w">' + esc(w) + '</div>' : '');
+  }
+  // Reordena las entradas (order: posiciones antiguas) junto con sus borradores, que van por posición.
+  function reorder(s, order) {
+    var d = S.drafts[s.id] || {}, nd = {}, to = {};
+    order.forEach(function (o, n) { to[o] = n; });
+    Object.keys(d).forEach(function (k) { var c = k.indexOf(':'), n = +k.slice(0, c); if (to[n] != null) nd[to[n] + k.slice(c)] = d[k]; });
+    s.entries = order.map(function (o) { return s.entries[o]; });
+    S.drafts[s.id] = nd; saveDrafts(); S.editSet = null;
+  }
+  function makePairs(s, pairs) { // pairs: [{ a, b }] por posición
+    pairs.forEach(function (p) { s.entries[p.a].ss = s.entries[p.b].ss = uid('b'); });
+    reorder(s, SS.join(s.entries.length, pairs.concat(s.entries.map(function (e, i) { var m = mateOf(s, i); return m > i && !pairs.some(function (p) { return p.a === i || p.b === i; }) ? { a: i, b: m } : null; }).filter(Boolean))));
+  }
+  function freeEntries(s, but) { return s.entries.map(function (e, i) { return { i: i, e: e, ex: exOf(e.exerciseId) }; }).filter(function (x) { return x.i !== but && mateOf(s, x.i) < 0; }); }
+  function ssRecs(s) { return SS.recommend(freeEntries(s).filter(function (x) { return !x.e.sets.length; })); }
+  function ssSheet(s, sh) {
+    var h = '<div class="sheet-bg" data-a="closeSheet"><div class="sheet" role="dialog" aria-modal="true" data-stop="1"><div class="row"><h2 class="grow">' + (sh.mode === 'ss' ? 'Biseries de hoy' : 'Pareja para ' + esc(exOf(s.entries[sh.i].exerciseId).name)) + '</h2><button class="link" data-a="closeSheet">Cerrar</button></div>';
+    if (sh.mode === 'ss') {
+      var rec = ssRecs(s), free = freeEntries(s);
+      h += '<div class="grp">Recomendadas</div>';
+      if (rec.length) h += '<div class="card list" style="padding-block:2px">' + rec.map(function (p) {
+        return '<div class="li"><span class="grow"><span class="n wrap">' + esc(exOf(s.entries[p.a].exerciseId).name) + ' + ' + esc(exOf(s.entries[p.b].exerciseId).name) + '</span><span class="faint" style="display:block">' + p.why + '</span></span><button class="btn sm" data-a="ssUse" data-i="' + p.a + '" data-j="' + p.b + '">Usar</button></div>';
+      }).join('') + '</div>' + (rec.length > 1 ? '<button class="btn primary" data-a="ssAll">Usar las ' + rec.length + '</button>' : '');
+      else h += '<div class="faint">No hay más parejas recomendables con lo que queda por hacer.</div>';
+      h += '<div class="grp">Elegir yo</div><div class="card list" style="padding-block:2px">' + free.map(function (x) { return '<button class="li" data-a="ssPick" data-i="' + x.i + '"><span class="grow n">' + esc(x.ex.name) + '</span><span class="faint">Elegir pareja ›</span></button>'; }).join('') + (free.length ? '' : '<div class="li faint">Todos tienen pareja.</div>') + '</div>';
+      return h + '</div></div>';
+    }
+    var me = exOf(s.entries[sh.i].exerciseId), others = freeEntries(s, sh.i);
+    function tag(x) { var r = SS.rate(me, x.ex, 1); return r ? '<span class="chip c-subir plain">' + r.why + '</span>' : SS.warning(me, x.ex) ? '<span class="chip c-fatiga plain">Poco recomendable</span>' : ''; }
+    function val(x) { var r = SS.rate(me, x.ex, 1); return r ? r.score : 0; }
+    if (others.length) h += '<div class="grp">De este entreno</div><div class="card list" style="padding-block:2px">' + others.sort(function (a, b) { return val(b) - val(a); }).map(function (x) { return '<button class="li" data-a="ssUse" data-i="' + sh.i + '" data-j="' + x.i + '"><span class="grow n">' + esc(x.ex.name) + '</span>' + tag(x) + '</button>'; }).join('') + '</div>';
+    return h + '<div class="grp">Añadir otro ejercicio (solo hoy)</div><input class="search" type="search" placeholder="Buscar en la biblioteca" value="' + esc(S.exSearch) + '" data-i="exSearch" id="exSearch"><button class="btn" data-a="exNewFromSheet">+ Crear ejercicio nuevo</button><div id="pickList">' + pickList() + '</div></div></div>';
+  }
+  function v4(fn, what) { RU.ready(fn, 4, what); }
   function warmCards(s) {
     var w = warmOf(s.dayId), done = warmDone(s.id);
     return WARM.map(function (g) {
@@ -2844,7 +2980,7 @@ window.CalUI = function (h) {
       var rows = s.status === 'open' ? draftsOf(s, i) : [];
       rows.forEach(function (row, j) { h += setRow(row, 'd', i, j, row.eff === false ? 'C' : n + 1 + rows.slice(0, j).filter(function (q) { return q.eff !== false; }).length); });
     }
-    h += '</div><div class="ex-foot">' + (s.status === 'open' && isTimed(ex.id) ? '<button class="btn block" data-a="workStart" data-i="' + i + '">▶ Cronometrar serie</button>' : '') + '<div class="row"><button class="btn sm" data-a="addSet" data-i="' + i + '">+ Serie</button><button class="btn sm" data-a="swap" data-i="' + i + '">Cambiar</button><button class="btn sm" data-a="exEdit" data-id="' + e.exerciseId + '">Editar</button><button class="btn sm danger" data-a="removeEntry" data-i="' + i + '">Quitar</button></div>';
+    h += '</div><div class="ex-foot">' + (s.status === 'open' && isTimed(ex.id) ? '<button class="btn block" data-a="workStart" data-i="' + i + '">▶ Cronometrar serie</button>' : '') + '<div class="row"><button class="btn sm" data-a="addSet" data-i="' + i + '">+ Serie</button><button class="btn sm" data-a="swap" data-i="' + i + '">Cambiar</button>' + (s.status === 'open' && mateOf(s, i) < 0 ? '<button class="btn sm" data-a="ssPick" data-i="' + i + '">Biserie</button>' : '') + '<button class="btn sm" data-a="exEdit" data-id="' + e.exerciseId + '">Editar</button><button class="btn sm danger" data-a="removeEntry" data-i="' + i + '">Quitar</button></div>';
     var pn = '<div class="faint" style="margin:8px 0 4px">Dolor (0–10)</div><div class="pain">';
     for (var p = 0; p <= 10; p++) pn += '<button class="' + (p >= settings().painThreshold ? 'hi' : '') + '" aria-pressed="' + (e.pain === p) + '" data-a="pain" data-i="' + i + '" data-v="' + p + '">' + p + '</button>';
     pn += '</div><textarea rows="1" style="margin-top:8px" placeholder="Nota del ejercicio" data-c="entryNote" data-i="' + i + '">' + esc(e.note || '') + '</textarea>';
@@ -3110,14 +3246,20 @@ window.CalUI = function (h) {
       '<div class="field"><label for="r-lr">Tirada larga</label><input id="r-lr" type="date" min="' + wk + '" max="' + E.addDays(wk, 6) + '" value="' + lr[0] + '"></div>' +
       '<div class="field"><label for="r-lt">Hora</label><input id="r-lt" type="time" value="' + (lr[1] || st.longRunDefaultTime) + '"></div></div><button class="btn" data-a="saveRun" data-v="' + wk + '">Guardar semana</button></div></details>';
   }
+  var COMP = [['fat', 'Grasa corporal', 'Grasa', '%'], ['muscle', 'Masa muscular', 'Músculo', 'kg'], ['smm', 'Músculo esquelético', 'Esquelético', 'kg']];
   function bodyCard() {
     var h = '';
-    h += '<h2 class="sec">Peso corporal</h2><section class="card stack">';
-    h += '<div class="grid3"><div class="field"><label for="b-d">Fecha</label><input id="b-d" type="date" value="' + today() + '"></div><div class="field"><label for="b-k">Kg</label><input id="b-k" inputmode="decimal" placeholder="79"></div><div class="field"><label>&nbsp;</label><button class="btn primary" data-a="addBody">Añadir</button></div></div>';
+    h += '<h2 class="sec">Peso y composición</h2><section class="card stack">';
+    h += '<div class="grid2"><div class="field"><label for="b-d">Fecha</label><input id="b-d" type="date" value="' + today() + '"></div><div class="field"><label for="b-k">Peso (kg)</label><input id="b-k" inputmode="decimal"></div>' +
+      COMP.map(function (c) { return '<div class="field"><label for="b-' + c[0] + '">' + c[1] + ' (' + c[3] + ')</label><input id="b-' + c[0] + '" inputmode="decimal" placeholder="Opcional"></div>'; }).join('') + '<div class="field"><label>&nbsp;</label><button class="btn primary" data-a="addBody">Guardar</button></div></div>';
     var be = (S.body.entries || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-    h += lineChart(be.map(function (e) { return { x: e.date, y: +e.kg }; }), 'bw');
+    var has = COMP.filter(function (c) { return be.some(function (e) { return e[c[0]] != null; }); }), cur = has.filter(function (c) { return c[0] === S.bodyM; })[0];
+    if (has.length) h += '<div class="seg seg-w">' + [['kg', '', 'Peso']].concat(has).map(function (c) { return '<button data-a="bodyM" data-v="' + c[0] + '" aria-pressed="' + (cur ? cur[0] === c[0] : c[0] === 'kg') + '">' + c[2] + '</button>'; }).join('') + '</div>';
+    var f = cur ? cur[0] : 'kg';
+    h += lineChart(be.filter(function (e) { return e[f] != null; }).map(function (e) { return { x: e.date, y: +e[f] }; }), 'bw', cur ? function (v) { return kg(v) + ' ' + cur[3]; } : null);
     h += '<div class="list">' + be.slice().reverse().slice(0, 10).map(function (e) {
-      return '<div class="li"><span class="grow">' + fdw(e.date) + '</span><span class="num" style="font-weight:700">' + kg(e.kg) + ' kg</span><button class="link" data-a="delBody" data-v="' + e.date + '">Borrar</button></div>';
+      var comp = COMP.filter(function (c) { return e[c[0]] != null; }).map(function (c) { return c[2] + ' ' + kg(e[c[0]]) + ' ' + c[3]; }).join(' · ');
+      return '<div class="li"><span class="grow">' + fdw(e.date) + (comp ? '<span class="faint" style="display:block">' + comp + '</span>' : '') + '</span><span class="num" style="font-weight:700">' + kg(e.kg) + ' kg</span><button class="link" data-a="delBody" data-v="' + e.date + '">Borrar</button></div>';
     }).join('') + '</div><p class="faint" style="margin:0">Las dominadas usan el último peso anterior a la sesión.</p></section>';
     return h;
   }
@@ -3239,6 +3381,7 @@ window.CalUI = function (h) {
       return '<div class="sheet-bg" data-a="closeSheet"><div class="sheet" role="dialog" aria-modal="true" data-stop="1"><h2>Ordenar ejercicios</h2><div class="seg" role="group"><button aria-pressed="' + (!sh.persist) + '" data-a="orderPersist" data-v="0">Solo hoy</button><button aria-pressed="' + (!!sh.persist) + '" data-a="orderPersist" data-v="1">Guardar en la rutina</button></div><div class="card list" style="padding-block:2px">' +
         os.entries.map(function (e, i) { return '<div class="li"><span class="grow n">' + esc(exOf(e.exerciseId).name) + '</span>' + moveBtns('moveEntry', 'data-i="' + i + '"', i, os.entries.length) + '</div>'; }).join('') + '</div><button class="btn primary" data-a="orderDone">Listo</button></div></div>';
     }
+    if (sh.mode === 'ss' || sh.mode === 'ssPick') return ssSheet(S.sessions[S.route.id], sh);
     var h = '<div class="sheet-bg" data-a="closeSheet"><div class="sheet" role="dialog" aria-modal="true" data-stop="1"><div class="row"><h2 class="grow">' + esc(sh.title) + '</h2><button class="link" data-a="closeSheet">Cerrar</button></div>';
     if (sh.mode === 'swap') h += '<div class="seg" role="group"><button aria-pressed="' + (!sh.persist) + '" data-a="swapPersist" data-v="0">Solo hoy</button><button aria-pressed="' + (!!sh.persist) + '" data-a="swapPersist" data-v="1">Guardar en la rutina</button></div>';
     h += '<input class="search" type="search" placeholder="Buscar" value="' + esc(S.exSearch) + '" data-i="exSearch" id="exSearch">';
@@ -3324,13 +3467,18 @@ window.CalUI = function (h) {
     order: function () { S.sheet = { mode: 'order', persist: false }; render(); },
     orderPersist: function (el) { S.sheet.persist = el.dataset.v === '1'; if (S.sheet.persist) orderRoutine(S.sessions[S.route.id]); render(); },
     orderDone: function () { var p = S.sheet.persist; S.sheet = null; toast(p ? 'Orden guardado también en la rutina.' : 'Orden cambiado solo para hoy.'); },
+    ssOpen: function () { v4(function () { S.sheet = { mode: 'ss' }; render(); }, 'las biseries'); },
+    ssPick: function (el) { var i = +el.dataset.i; v4(function () { S.exSearch = ''; S.sheet = { mode: 'ssPick', i: i }; render(); }, 'las biseries'); },
+    ssUse: function (el) {
+      var s = clone(S.sessions[S.route.id]), a = +el.dataset.i, b = +el.dataset.j, again = S.sheet && S.sheet.mode === 'ss';
+      makePairs(s, [{ a: Math.min(a, b), b: Math.max(a, b) }]); saveSession(s);
+      S.sheet = again && ssRecs(s).length ? { mode: 'ss' } : null; toast('Biserie creada.');
+    },
+    ssAll: function () { var s = clone(S.sessions[S.route.id]), r = ssRecs(s); makePairs(s, r); saveSession(s); S.sheet = null; toast(r.length + ' biseries creadas.'); },
+    ssSplit: function (el) { var s = clone(S.sessions[S.route.id]), i = +el.dataset.i, j = mateOf(s, i); delete s.entries[i].ss; if (j >= 0) delete s.entries[j].ss; saveSession(s); render(); },
     moveEntry: function (el) {
-      var i = +el.dataset.i, j = i + +el.dataset.v; var s = clone(S.sessions[S.route.id]); if (!s.entries[j]) return;
-      var x = s.entries[i]; s.entries[i] = s.entries[j]; s.entries[j] = x;
-      // Los borradores van por posición: se mueven con su ejercicio.
-      var d = S.drafts[s.id] || {}, nd = {};
-      Object.keys(d).forEach(function (k) { var c = k.indexOf(':'), n = +k.slice(0, c); nd[(n === i ? j : n === j ? i : n) + k.slice(c)] = d[k]; });
-      S.drafts[s.id] = nd; saveDrafts(); S.editSet = null; saveSession(s);
+      var i = +el.dataset.i; var s = clone(S.sessions[S.route.id]);
+      reorder(s, SS.move(s.entries.map(function (e, n) { return mateOf(s, n) < 0 ? null : e.ss; }), i, +el.dataset.v)); saveSession(s);
       if (S.sheet && S.sheet.persist) orderRoutine(s);
       render();
     },
@@ -3377,8 +3525,14 @@ window.CalUI = function (h) {
       var before = r.kind === 'd' ? M.compute(E, sessionsArr(), S.body, s.id) : null;
       saveSession(s); render();
       var won = before ? M.beaten(before, M.compute(E, sessionsArr(), S.body, s.id)) : [];
-      if (r.kind === 'd' && s.status === 'open') window.Crono.rest(restOf(ex), ex.name);
-      if (won.length) toast('🏆 ' + won.map(markText).join(' · '));
+      var go = -1;
+      if (r.kind === 'd' && s.status === 'open') {
+        var m = mateOf(s, r.i), mx = m >= 0 ? exOf(s.entries[m].exerciseId) : null;
+        if (mx && set.eff && SS.next(E.effSets(e).length, E.effSets(s.entries[m]).length, draftsOf(s, m).length) === 'pareja') { go = m; window.Crono.stop(); }
+        else window.Crono.rest(mx && set.eff ? pairRest(s, r.i, m) : restOf(ex), mx && set.eff ? 'Biserie' : ex.name);
+      }
+      if (won.length || go >= 0) toast((won.length ? '🏆 ' + won.map(markText).join(' · ') : '') + (go >= 0 ? (won.length ? ' · ' : '') + 'Sin descanso: ' + exOf(s.entries[go].exerciseId).name : ''));
+      if (go >= 0) { var card = document.getElementById('ex' + go); if (card) card.scrollIntoView({ block: 'start' }); }
     },
     editSet: function (el) { S.editSet = { s: S.route.id, i: +el.dataset.i, j: +el.dataset.j }; S.editRow = null; render(); },
     cancelEdit: function () { S.editSet = null; S.editRow = null; render(); },
@@ -3414,17 +3568,21 @@ window.CalUI = function (h) {
       var i = +el.dataset.i, e = S.sessions[S.route.id].entries[i];
       if (e.sets.length) return toast('Borra antes las series guardadas de este ejercicio.');
       ask('¿Quitar ' + exOf(e.exerciseId).name + '?', 'Solo de esta sesión. La rutina no cambia.', 'Quitar', function () {
-        var s = clone(S.sessions[S.route.id]); s.entries.splice(i, 1);
-        // Los borradores van por posición: los de debajo suben un puesto.
-        var d = S.drafts[s.id] || {}, nd = {};
-        Object.keys(d).forEach(function (k) { var c = k.indexOf(':'), n = +k.slice(0, c); if (n !== i) nd[(n > i ? n - 1 : n) + k.slice(c)] = d[k]; });
-        S.drafts[s.id] = nd; saveDrafts(); S.editSet = null; saveSession(s);
+        var s = clone(S.sessions[S.route.id]), m = mateOf(s, i); if (m >= 0) delete s.entries[m].ss;
+        reorder(s, s.entries.map(function (x, n) { return n; }).filter(function (n) { return n !== i; })); saveSession(s);
       });
     },
     pick: function (el) {
       var id = el.dataset.id; var sh = S.sheet; S.sheet = null;
       if (sh.mode === 'slot') { var d = S.routine.days[sh.di]; if (sh.sj == null) d.slots.push({ id: d.id + '-' + uid(''), exerciseId: id, sets: exOf(id).sets || 3 }); else d.slots[sh.sj].exerciseId = id; saveRoutine(); render(); return; }
       var s = clone(S.sessions[S.route.id]);
+      if (sh.mode === 'ssPick') {
+        var at = s.entries.map(function (x) { return x.exerciseId; }).indexOf(id);
+        if (at === sh.i) return toast('Elige un ejercicio distinto.');
+        if (at >= 0 && mateOf(s, at) >= 0) return toast('Ese ejercicio ya está en otra biserie.');
+        if (at < 0) { s.entries.push({ slotId: null, exerciseId: id, swappedFrom: null, sets: [], pain: null, note: '' }); at = s.entries.length - 1; }
+        makePairs(s, [{ a: Math.min(sh.i, at), b: Math.max(sh.i, at) }]); saveSession(s); toast('Biserie creada.'); return;
+      }
       if (sh.mode === 'add') { s.entries.push({ slotId: null, exerciseId: id, swappedFrom: null, sets: [], pain: null, note: '' }); }
       else {
         var e = s.entries[sh.i]; var orig = e.swappedFrom || e.exerciseId;
@@ -3505,11 +3663,23 @@ window.CalUI = function (h) {
       saveRuns(); toast('Semana guardada.');
     },
     addBody: function () {
-      var d = document.getElementById('b-d').value; var k = num(document.getElementById('b-k').value);
+      var d = document.getElementById('b-d').value, old = (S.body.entries || []).filter(function (e) { return e.date === d; })[0];
+      var raw = document.getElementById('b-k').value.trim(), k = raw === '' && old ? +old.kg : num(raw), bad = '', any = false;
       if (!d || !(k > 20 && k < 300)) return toast('Pon fecha y peso en kg.');
-      S.body.entries = (S.body.entries || []).filter(function (e) { return e.date !== d; }).concat([{ date: d, kg: E.round2(k) }]);
-      saveBody(); toast('Peso guardado.');
+      // Lo que se deja vacío conserva lo que ya hubiera ese día.
+      var e = Object.assign({}, old, { date: d, kg: E.round2(k) });
+      COMP.forEach(function (c) {
+        var t = document.getElementById('b-' + c[0]).value.trim(); if (t === '') return;
+        var v = num(t); any = true;
+        if (c[0] === 'fat' ? !(v >= 2 && v <= 70) : !(v > 5 && v < k)) bad = bad || (c[0] === 'fat' ? 'La grasa va en %, entre 2 y 70.' : c[1] + ' va en kg y no puede superar tu peso.');
+        e[c[0]] = E.round2(v);
+      });
+      if (!bad && e.smm != null && e.muscle != null && e.smm > e.muscle) bad = 'El músculo esquelético no puede superar la masa muscular total.';
+      if (bad) return toast(bad);
+      var save = function () { S.body.entries = (S.body.entries || []).filter(function (x) { return x.date !== d; }).concat([e]); saveBody(); toast(any ? 'Medición guardada.' : 'Peso guardado.'); };
+      if (any) v4(save, 'la composición corporal'); else save();
     },
+    bodyM: function (el) { S.bodyM = el.dataset.v; render(); },
     delBody: function (el) { S.body.entries = S.body.entries.filter(function (e) { return e.date !== el.dataset.v; }); saveBody(); render(); },
     resetRules: function () {
       ask('¿Restaurar reglas?', 'Vuelven los valores por defecto de las reglas de progresión. El bloque, las descargas añadidas y los objetivos de volumen no cambian.', 'Restaurar', function () {
